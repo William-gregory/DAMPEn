@@ -1,0 +1,108 @@
+! This file specifies restricted channel widths in MOM.  The order is:
+!  [U|V]_width, min_longitude, max_longitude, min_latitude, max_latitude, width
+
+U_width,  -6.1,   -5.4,  35.8,  36.4,  12000.0  ! Gibraltar
+U_width,  26.7,   27.3,  40.5,  41.2,   2000.0  ! Dardanelles-Bosphorus
+U_width,  104.9, 106.1,  -6.01, -5.6,  20000.0  ! Sunda Strait
+
+V_width,  43.25,  43.75, 12.6,  13.0,  10000.0  ! Red Sea, Bab-el-Mendeb
+V_width, 141.0,  141.7,  52.0,  52.3,   2500.0  ! Between Sakhalin & Russia
+V_width, 114.75, 115.75, -8.3,  -7.8,  12000.0  ! Lombok Strait
+
+V_width, 117.75, 118.75, -2.75, -2.4,  75000.0  ! Makassar Strait
+V_width, 117.75, 118.75, -3.1,  -2.75, 40000.0  ! Makassar Strait
+V_width, 117.75, 118.75, -3.5,  -3.10, 75000.0  ! Makassar Strait
+
+V_width, 119.0,  120.0,   5.4,   5.85, 22000.0  ! Sulu Sea south exit
+
+U_width, 123.5,  124.5,   8.9,   9.3,  20000.0  ! Sulu Sea East Entrance
+U_width, 124.5,  125.5,   9.65, 10.0,  10000.0  ! Sulu Sea East Entrance
+
+U_width, 129.5,  130.5,  -0.15, 0.15,  20000.0  ! Halmahara
+
+V_width, 127.0,  128.0,  -3.23, -2.91, 17000.0  ! East of Pulau Baru Island
+
+V_width, 124.0, 125.0, -8.7,  -8.3, 50000.0  ! Timor Straits
+
+! 1/19/2018
+! Narrow Lombok Straits to 12km.
+!
+! 1/18/2018
+!# narrow south exit of Sulu Sea
+!60, 164, 200, S*0.2  (110779*0.2 ~=22000)
+
+!# narrow east entrance of Sulu Sea
+!64, 174, 300, W*0.5 (40479*0.5 ~=20000)      
+!66, 176, W*0.3  (33000*0.3 ~=10000)
+
+!# narrow the Halmahera throughflow
+!70, 149, 300, W*0.5 (40479*0.5 ~=20000)
+
+!# narrow & deepen the strait east of Pulau Buru Island
+!68, 140, 1000, S*0.15 ( 111155*0.15 ~=17000)
+
+
+
+!1/16/2018
+!# shoal & narrow Sunda Strait                      previous depth
+!46, 133, 50, E*0.5         (105.5E, 5.82S)             67m             
+!
+!# deepen & narrow Lombok Strait                      
+!56, 126, 250, S*0.3                                  190
+!56, 125, 250                                         167
+!
+!# block the strait east of Lombok                    
+!60, 125, 0                                           157
+!
+!# deepen and narrow the strait north of Timor        
+!65, 126, 1500                                        226
+!
+!# deepen and narrow south end of Makassar Strait     
+!59, 142, 1800, S*0.7
+!59, 141, 1800, S*0.4
+!59, 140, 1800, S*0.7
+!59, 139, 1800
+!
+!# raise southwest peninsula of Sulawesi Island       
+!60, 139, 0                                           94
+!60, 138, 0                                           357
+!60, 137, 0                                           45
+!
+!# raise Maluku Island                                
+!68, 154, 0                                           965
+!68, 153, 0                                           762
+!68, 152, 0                                           443
+!68, 151, 0                                           227
+!68, 150, 0                                           105
+!68, 149, 0                                           98
+!68, 147, 0                                           216
+!69, 155, 0                                           686
+!69, 153, 0                                           402
+!69, 152, 0                                           149
+!69, 151, 0                                           71
+!69, 150, 0                                           244
+!
+!# raise Pulau Mangoli Island                         
+!66, 144, 0                                           231
+!
+!# narrow and shoal the south entrance of the Sulu Sea
+!63, 171, 0                                           334
+!63, 170, 0                                           10
+!63, 169, 0                                           56
+!63, 168, 0                                           804
+!62, 167, 0                                           20
+!62, 166, 0                                           85
+!62, 165, 10                                          1545
+!61, 165, 10                                          198
+!61, 164, 10                                          241
+!
+!# raise Palawan Island at north side of Sulu Sea     
+!58, 174, 0                                           261
+!59, 174, 0                                           561
+!59, 175, 0                                           120
+!59, 176, 0                                           10
+!59, 177, 0                                           141
+!60, 177, 0                                           67
+
+
+
