@@ -1,0 +1,47 @@
+#!/bin/bash
+
+cd /scratch/cimes/wg4031/DAMPEn
+proj=OM4_reference2
+
+if [ ! -d "MOM6-examples" ]; then
+  git clone --recursive https://github.com/NOAA-GFDL/MOM6-examples.git MOM6-examples
+
+  cd MOM6-examples/src
+  rm -rf SIS2
+  git clone -b Lecomte2013 https://github.com/m2lines/SIS2.git SIS2
+
+  cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+  mkdir build
+
+fi   
+
+cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+cat > build/env <<'EOFA'
+module load intel-rt/2021.1.2 intel-tbb/2021.1.1 intel-mkl/2021.1.1 intel-debugger/10.0.0 intel-dpl/2021.1.2 /opt/intel/oneapi/compiler/2021.1.2/linux/lib/oclfpga/modulefiles/oclfpga
+module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
+
+export LD_LIBRARY_PATH="/usr/lib:/usr/local/openmpi/4.1.0/intel20211/lib64:/opt/intel/oneapi/compiler/2021.1.2/linux/compiler/lib/intel64:${LD_LIBRARY_PATH:-}"
+EOFA
+
+source build/env
+
+if [ ! -d "build/fms" ]; then
+  mkdir -p build/fms/
+  (cd build/fms; rm -f path_names; \
+  ../../src/mkmf/bin/list_paths -l ../../src/FMS; \
+  ../../src/mkmf/bin/mkmf -t ../../src/mkmf/templates/stellar-amd-intel.mk -p libfms.a -c "-Duse_libMPI -Duse_netCDF" path_names)
+
+  (cd build/fms/; source ../env; make NETCDF=3 REPRO=1 libfms.a -j)
+fi
+
+cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+
+if [ ! -d "build/${proj}" ]; then
+  mkdir -p build/${proj}/
+  (cd build/${proj}/; rm -f path_names; \
+  ../../src/mkmf/bin/list_paths -l ./ ../../src/MOM6/config_src/{infra/FMS1,memory/dynamic_nonsymmetric,drivers/FMS_cap,external} ../../src/SIS2/config_src/dynamic ../../src/MOM6/src/{*,*/*}/ ../../src/{atmos_null,coupler,land_null,ice_param,icebergs/src,SIS2,FMS/coupler,FMS/include}/)
+  (cd build/${proj}/; \
+  ../../src/mkmf/bin/mkmf -t ../../src/mkmf/templates/stellar-amd-intel.mk -o '-I../fms' -p ${proj} -l '-L../fms -lfms' -c '-Duse_AM3_physics -D_USE_LEGACY_LAND_' path_names )
+
+  (cd build/${proj}/; source ../env; make REPRO=1 ${proj} -j)
+fi
