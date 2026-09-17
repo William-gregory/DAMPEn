@@ -1,4 +1,4 @@
-# Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
+### Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
 
 This is the main repo for the Marie Skłodowska-Curie Actions (MSCA)-funded DAMPEn project. DAMPEn seeks to develop a new framework for sea ice model physics parameter estimation (PE) using large-scale remote sensing observations and AI. 
 
