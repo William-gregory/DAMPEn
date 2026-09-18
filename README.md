@@ -12,10 +12,10 @@ The compile script `Stellar/OM4/compile_OM4.sh` clones the MOM6-SIS2 source code
 #### Prepare Forcing Data
 Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
 
-    python download_jra55do.py \
+    python download_JRA55do.py \
         --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
         --start-year 1958 \
         --end-year 2023 \
         --output ./data/FORCING/JRA55do
 
-This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to do some prep to the data.
+This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` therefore pads the 1960 forcing file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
