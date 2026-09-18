@@ -3,7 +3,9 @@
 /FRE-NCtools/
 /MOM6-examples/
 /Input_Data/OM4/mosaic.tar
+/Input_Data/NEMO-SI3/domain_cfg.nc
 /xios/
 /NOC_Near_Present_Day/
 /INITIAL_CONDITIONS/WOA/raw/
 /INITIAL_CONDITIONS/WOA/4NEMO/
+/INITIAL_CONDITIONS/WOA/4MOM6/

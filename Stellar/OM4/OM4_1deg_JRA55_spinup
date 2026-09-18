@@ -447,9 +447,9 @@ set dataFilesNotOK = ( )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
-  ln -f /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/raw/woa23_decav71A0_TS_TEOS10_native.nc $workDir/INPUT/.
+  ln -f /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4MOM6/woa23_decav71A0_TS_TEOS10_OM4.nc $workDir/INPUT/.
   if ( $status != 0 ) then
-    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/raw/woa23_decav71A0_TS_TEOS10_native.nc )
+    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4MOM6/woa23_decav71A0_TS_TEOS10_OM4.nc )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
@@ -951,7 +951,7 @@ cat > $workDir/INPUT/MOM_override << MOM_OVERRIDE_EOF
 #override USE_INACCURATE_PGF_RHO_ANOM=True
 #override NDIFF_USE_UNMASKED_TRANSPORT_BUG=True
 #override RESTART_CHECKSUMS_REQUIRED = False
-#override TEMP_SALT_Z_INIT_FILE = "woa23_decav71A0_TS_TEOS10_native.nc"
+#override TEMP_SALT_Z_INIT_FILE = "woa23_decav71A0_TS_TEOS10_OM4.nc"
 #override Z_INIT_FILE_PTEMP_VAR = "temperature"
 #override Z_INIT_FILE_SALT_VAR = "salinity"
 #override Z_INIT_ALE_REMAPPING = True
