@@ -1,6 +1,6 @@
 #!/bin/csh -fx
-#SBATCH --chdir=/scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-#SBATCH --output=/scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run/%x.o%j
+#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
+#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run/%x.o%j
 #SBATCH --job-name=OM4_1deg_JRA55_spinup
 #SBATCH --mail-user=wg4031@princeton.edu
 #SBATCH --mail-type=fail
@@ -51,12 +51,12 @@ if ( $echoOn ) set echo
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
 set -r name = OM4_1deg_JRA55_spinup
-set -r stdoutDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stdoutTmpDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stateDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/state/run
-set -r workDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/work/$FRE_JOBID
-set -r ptmpDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ptmp
-set -r archiveDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
+set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
+set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
+set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/state/run
+set -r workDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/work/$FRE_JOBID
+set -r ptmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ptmp
+set -r archiveDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
 set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/OM4_1deg_JRA55_spinup
 set -r executable = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/build/OM4_reference/OM4_reference
 set -r segmentsPerSimulation = 1
@@ -70,7 +70,7 @@ set -r baseDate = '1958 1 1 0 0 0'
 set -r mailMode = fail
 set -r mailList = wg4031@princeton.edu
 set -r includeDir = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/ice_ocean_SIS2/OM_1deg/
-set -r ardiffTmpdir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ptmp
+set -r ardiffTmpdir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ptmp
 
 set -r flagRunTypeProduction
 set -r flagCheckSumOff
@@ -90,7 +90,7 @@ set -r flagOutputCheckOff
 set -r flagVerbosityOff
 set -r flagOutputFillGridOff
 
-set outputDir = /scratch/cimes/wg4031/DAMPEn/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
+set outputDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
 set gridSpec = /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = ''
 set fyear = `echo $baseDate | awk '{print $1}'`
@@ -393,7 +393,7 @@ set dataFilesNotOK = ( )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
-  ln -f /scratch/cimes/wg4031/DAMPEn/DAMPEn/Input_Data/OM4/hycom1_75_800m.nc $workDir/INPUT/.
+  ln -f /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/hycom1_75_800m.nc $workDir/INPUT/.
   if ( $status != 0 ) then
     set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/hycom1_75_800m.nc )
   endif
@@ -447,9 +447,9 @@ set dataFilesNotOK = ( )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
-  ln -f /scratch/cimes/wg4031/backup_DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc $workDir/INPUT/.
+  ln -f /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/raw/woa23_decav71A0_TS_TEOS10_native.nc $workDir/INPUT/.
   if ( $status != 0 ) then
-    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/backup_DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc )
+    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/raw/woa23_decav71A0_TS_TEOS10_native.nc )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \

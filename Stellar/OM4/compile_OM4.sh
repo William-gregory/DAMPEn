@@ -4,9 +4,14 @@ workdir=/scratch/cimes/wg4031/DAMPEn
 proj=OM4_reference
 cd $workdir
 
+chmod 777 Scripts/OM4/fre_scripts/*
+
 #for convenience on eventual runs, tar these here.
 if [ ! -f "Input_Data/OM4/mosaic.tar" ]; then
-  tar -cf Input_Data/OM4/mosaic.tar Input_Data/OM4/mosaic/*
+  cd Input_Data/OM4/mosaic
+  tar -cf mosaic.tar *
+  mv mosaic.tar ../.
+  cd $workdir
 fi
 
 if [ ! -d "MOM6-examples" ]; then
