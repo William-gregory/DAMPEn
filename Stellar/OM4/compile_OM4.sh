@@ -1,8 +1,11 @@
 #!/bin/bash
 
 workdir=/scratch/cimes/wg4031/DAMPEn
-proj=OM4_reference2
+proj=OM4_reference
 cd $workdir
+
+#for convenience on eventual runs, tar these here.
+tar -cf Input_Data/OM4/mosaic.tar Input_Data/OM4/mosaic/*
 
 if [ ! -d "MOM6-examples" ]; then
   git clone --recursive https://github.com/NOAA-GFDL/MOM6-examples.git MOM6-examples
