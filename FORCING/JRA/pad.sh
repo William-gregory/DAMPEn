@@ -15,6 +15,12 @@ fi
 tmpdir=$(mktemp -d "$dst/.nco-pad.XXXXXX")
 trap 'rm -rf -- "$tmpdir"' EXIT
 
+# friver/licalvf are on the native JRA55do lat-lon grid, but the model's
+# data_table uses "none" interpolation for them, so they must be regridded
+# onto the OM4 tripolar ocean grid before use.
+mosaic_dir="/scratch/cimes/wg4031/DAMPEn/Input_Data/mosaic"
+runoff_regrid_bin="/scratch/cimes/wg4031/DAMPEn/FRE-NCtools/build/src/runoff_regrid"
+
 for dir in "$src"/*/; do
 
     files=( "$dir"*.nc )
@@ -42,6 +48,18 @@ for dir in "$src"/*/; do
             ncks -O --mk_rec_dmn time \
                 -d time,-1 \
                 "${files[i-1]}" "$tmpdir/prev.nc"
+
+            parts+=("$tmpdir/prev.nc")
+        else
+            # No earlier file exists for the very first record in the whole
+            # series, but the model's first coupling step needs forcing
+            # before this record's timestamp (e.g. rlds starts at 01:30, not
+            # 00:00). Synthesize one persistence-extrapolated timestep one
+            # period earlier so time_interp_external has a valid bracket.
+            ncks -O -d time,0,1 "$file" "$tmpdir/two.nc"
+            ncap2 -O -s 'time(0)=2*time(0)-time(1); if(exists(time_bnds)) time_bnds(0,:)=2*time_bnds(0,:)-time_bnds(1,:);' \
+                "$tmpdir/two.nc" "$tmpdir/two_mod.nc"
+            ncks -O --mk_rec_dmn time -d time,0 "$tmpdir/two_mod.nc" "$tmpdir/prev.nc"
 
             parts+=("$tmpdir/prev.nc")
         fi
@@ -74,6 +92,19 @@ for dir in "$src"/*/; do
         ncatted -h -O \
             -a comment,"$varname",d,c, \
             "$out"
+
+        if [[ "$varname" == "friver" || "$varname" == "licalvf" ]]; then
+            "$runoff_regrid_bin" \
+                --input_file "$out" \
+                --input_fld_name "$varname" \
+                --maxxgrid 500000000 \
+                --output_mosaic "$mosaic_dir/ocean_mosaic.nc" \
+                --output_topog "$mosaic_dir/topog.nc" \
+                --output_file "$tmpdir/regridded.nc" \
+                --output_fld_name "$varname"
+
+            mv -f "$tmpdir/regridded.nc" "$out"
+        fi
 
         echo "Created: $out"
     done
