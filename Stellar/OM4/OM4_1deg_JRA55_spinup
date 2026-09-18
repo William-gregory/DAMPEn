@@ -405,9 +405,9 @@ set dataFilesNotOK = ( )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
-  ln -f /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/geothermal_davies2013_v1.nc $workDir/INPUT/.
+  ln -f /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/geothermal_heating_1deg.nc $workDir/INPUT/.
   if ( $status != 0 ) then
-    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/geothermal_davies2013_v1.nc )
+    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/geothermal_heating_1deg.nc )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
@@ -955,6 +955,7 @@ cat > $workDir/INPUT/MOM_override << MOM_OVERRIDE_EOF
 #override Z_INIT_FILE_PTEMP_VAR = "temperature"
 #override Z_INIT_FILE_SALT_VAR = "salinity"
 #override Z_INIT_ALE_REMAPPING = True
+#override GEOTHERMAL_FILE = "geothermal_heating_1deg.nc"
 MOM_OVERRIDE_EOF
 
 touch $workDir/INPUT/SIS_override
