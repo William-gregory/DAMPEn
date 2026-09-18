@@ -15,6 +15,11 @@ if [ ! -d "MOM6-examples" ]; then
 
 fi   
 
+cd /scratch/cimes/wg4031/DAMPEn/
+if [ ! -d "fre-nctools" ]; then
+  git clone https://github.com/NOAA-GFDL/FRE-NCtools.git
+fi
+
 cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
 cat > build/env <<'EOFA'
 module load intel-rt/2021.1.2 intel-tbb/2021.1.1 intel-mkl/2021.1.1 intel-debugger/10.0.0 intel-dpl/2021.1.2 /opt/intel/oneapi/compiler/2021.1.2/linux/lib/oclfpga/modulefiles/oclfpga
