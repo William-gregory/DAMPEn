@@ -1,4 +1,4 @@
-## Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
+### Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
 
 This is the main repo for the Marie Skłodowska-Curie Actions (MSCA)-funded DAMPEn project. DAMPEn seeks to develop a new framework for sea ice model physics parameter estimation (PE) using large-scale remote sensing observations and AI. 
 
@@ -19,3 +19,6 @@ Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis
         --output ./data/FORCING/JRA55do
 
 This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` therefore pads the 1960 forcing file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
+
+#### Prepare Initial Conditions
+The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. 
