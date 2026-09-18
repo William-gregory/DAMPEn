@@ -1,5 +1,21 @@
-### Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
+## Data Assimilation and Machine learning for online Parameter Estimation (DAMPEn)
 
 This is the main repo for the Marie Skłodowska-Curie Actions (MSCA)-funded DAMPEn project. DAMPEn seeks to develop a new framework for sea ice model physics parameter estimation (PE) using large-scale remote sensing observations and AI. 
 
-This PE framework is being developed and tested across two global ocean-sea-ice models, MOM6-SIS2 and NEMO-SI3.
+This PE framework is being developed and tested across two 1-degree horizontal resolution global ocean-sea-ice models, MOM6-SIS2 (OM4) and NEMO-SI3 (eORCA1).
+
+### Compiling and Running OM4
+
+#### Compile
+The compile script `Stellar/OM4/compile_OM4.sh` clones the MOM6-SIS2 source code from GFDL's [MOM6-examples](https://github.com/NOAA-GFDL/MOM6-examples) repo and then swaps out the SIS2 source code for the [m2lines fork](https://github.com/m2lines/SIS2) (where machine learning model infrastructure has already been implemented into SIS2). You can assign a name for the compiled code by changing the `proj` variable in the compile script. Note that this compile script is specific to the Princeton Stellar HPC, so the `build/env` will need to be updated to reflect available modules on your HPC. Similarly, the compile script also calls a modified `mkmf` template for Stellar, `Scripts/OM4/stellar-amd-intel.mk`. You may need to change this or use a different template found in `MOM6-examples/src/mkmf/templates`, depending on which fortran compilers are available on your HPC.
+
+#### Prepare Forcing Data
+Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
+
+    python download_jra55do.py \
+        --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
+        --start-year 1958 \
+        --end-year 2023 \
+        --output ./data/FORCING/JRA55do
+
+This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to do some prep to the data.
