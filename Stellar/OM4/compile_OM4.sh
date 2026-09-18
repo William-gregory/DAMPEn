@@ -5,14 +5,16 @@ proj=OM4_reference
 cd $workdir
 
 #for convenience on eventual runs, tar these here.
-tar -cf Input_Data/OM4/mosaic.tar Input_Data/OM4/mosaic/*
+if [ ! -f "Input_Data/OM4/mosaic.tar" ]; then
+  tar -cf Input_Data/OM4/mosaic.tar Input_Data/OM4/mosaic/*
+fi
 
 if [ ! -d "MOM6-examples" ]; then
   git clone --recursive https://github.com/NOAA-GFDL/MOM6-examples.git MOM6-examples
 
   cd MOM6-examples/src
   rm -rf SIS2
-  git clone -b Lecomte2013 https://github.com/m2lines/SIS2.git SIS2
+  git clone https://github.com/m2lines/SIS2.git SIS2
 
   cd $workdir/MOM6-examples
   mkdir build
