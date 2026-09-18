@@ -4,14 +4,26 @@ This is the main repo for the Marie Skłodowska-Curie Actions (MSCA)-funded [DAM
 
 This PE framework is being developed and tested across two 1-degree horizontal resolution global ocean-sea-ice models, MOM6-SIS2 (OM4) and NEMO-SI3 (eORCA1).
 
+The first step is to clone the repo
+
+    cd /scratch/$USER
+    git clone https://github.com/William-gregory/DAMPEn.git
+
 ### Compiling and Running OM4
 
 #### Compile
 The compile script `Stellar/OM4/compile_OM4.sh` clones the MOM6-SIS2 source code from GFDL's [MOM6-examples](https://github.com/NOAA-GFDL/MOM6-examples) repo and then swaps out the SIS2 source code for the [M2LInES fork](https://github.com/m2lines/SIS2) (where machine learning model infrastructure has already been implemented into SIS2). You can assign a name for the compiled code by changing the `proj` variable in the compile script. Note that this compile script is specific to the Princeton Stellar HPC, so the `build/env` will need to be updated to reflect available modules on your HPC. Similarly, the compile script also calls a modified `mkmf` template for Stellar. You may need to change this or use a different template found in `MOM6-examples/src/mkmf/templates`, depending on which fortran compilers are available on your HPC.
 
+Once you have figured out the correct environment, you can simply execute:
+
+    cd /scratch/$USER/DAMPEn/Stellar/OM4
+    chmod 777 compile_OM4.sh
+    ./compile_OM4.sh
+
 #### Prepare Forcing Data
 Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
 
+    cd /scratch/$USER/DAMPEn/
     python FORCING/JRA/download_JRA55do.py \
         --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
         --start-year 1958 \
@@ -19,6 +31,12 @@ Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis
         --output FORCING/JRA/raw
 
 This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` will therefore pad this file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. For 1958, because we have no 1957 file to get the last time sample, the script copies 1958-01-01T00:00:00 and gives it a time index of 1957-12-31T21:00:00 (hence the first two samples of the 1958 file are identical). The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
+
+To execute the padding script, simply do:
+
+    cd /scratch/$USER/DAMPEn/FORCING/JRA/
+    chmod 777 pad.sh
+    ./pad.sh
 
 Note that `FORCING/JRA/pad.sh` also regrids the `friver` and `licalvf` data using the `runoff-regrid` package from [FRE-NCtools](https://github.com/NOAA-GFDL/MOM6-examples). This does a conservative mapping from the JRA 0.25 grid, to the OM4 1deg grid.
 

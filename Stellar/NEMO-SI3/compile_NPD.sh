@@ -1,6 +1,5 @@
 #!/bin/bash
 
-mkdir -p /scratch/cimes/wg4031/DAMPEn
 cd /scratch/cimes/wg4031/DAMPEn
 
 git clone https://github.com/William-gregory/NOC_Near_Present_Day.git
@@ -488,16 +487,6 @@ main_setup_EOFA
 
 ./setup -s Stellar -u
 ### END COMPILE NEMO ON HPC ###
-
-
-### BEGIN DOWNLOAD WOA23 CLIMATOLOGIES ###
-mkdir -p /scratch/cimes/wg4031/DAMPEn/data/INITIAL_CONDITIONS
-cd /scratch/cimes/wg4031/DAMPEn/data/INITIAL_CONDITIONS
-for i in {01..12}; do echo $i; wget https://www.ncei.noaa.gov/data/oceans/woa/WOA23/DATA/temperature/netcdf/decav71A0/0.25/woa23_decav71A0_t${i}_04.nc ; done
-for i in {01..12}; do echo $i; wget https://www.ncei.noaa.gov/data/oceans/woa/WOA23/DATA/salinity/netcdf/decav71A0/0.25/woa23_decav71A0_s${i}_04.nc ; done
-wget https://www.ncei.noaa.gov/data/oceans/woa/WOA23/DATA/temperature/netcdf/decav/0.25/woa23_decav_t13_04.nc
-wget https://www.ncei.noaa.gov/data/oceans/woa/WOA23/DATA/salinity/netcdf/decav/0.25/woa23_decav_s13_04.nc
-### END DOWNLOAD WOA23 CLIMATOLOGIES ###
 
 
 ### GET eORCA1 GRID INFO FROM PREVIOUS STUDY ###
