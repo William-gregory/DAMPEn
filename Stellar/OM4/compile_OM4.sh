@@ -22,7 +22,7 @@ if [ ! -d "MOM6-examples" ]; then
 fi   
 
 cd $workdir
-if [ ! -d "fre-nctools" ]; then
+if [ ! -d "FRE-NCtools" ]; then
   git clone https://github.com/William-gregory/FRE-NCtools.git
 
   set -euo pipefail

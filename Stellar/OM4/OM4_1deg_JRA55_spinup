@@ -447,9 +447,9 @@ set dataFilesNotOK = ( )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
-  ln -f /scratch/cimes/wg4031/DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc $workDir/INPUT/.
+  ln -f /scratch/cimes/wg4031/backup_DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc $workDir/INPUT/.
   if ( $status != 0 ) then
-    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc )
+    set dataFilesNotOK = ( $dataFilesNotOK /scratch/cimes/wg4031/backup_DAMPEn/data/INITIAL_CONDITIONS/woa23_decav71A0_TS_TEOS10_native.nc )
   endif
 
   if (! -d $workDir/INPUT/) mkdir -p $workDir/INPUT/ && \
@@ -1018,17 +1018,17 @@ echo "Forcings file year = $forceyr"
 
 cd $workDir/INPUT/                                                                                                                                                                                                  
 set fetch_cmd = 'ln -sf ' #This might be the cause of frequent crashes with HDF errors?!                                                                                                                         
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_huss.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/prra/prra_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prra.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prsn.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/psl/psl_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_psl.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/rlds/rlds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_rlds.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/rsds/rsds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_rsds.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/tas/tas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_tas.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/uas/uas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_uas.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_vas.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/friver/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_friver.nc
-$fetch_cmd /scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad/licalvf/licalvf_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_licalvf.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_huss.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/prra/prra_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prra.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prsn.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/psl/psl_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_psl.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/rlds/rlds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_rlds.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/rsds/rsds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_rsds.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/tas/tas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_tas.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/uas/uas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_uas.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_vas.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/friver/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_friver.nc
+$fetch_cmd /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/licalvf/licalvf_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_licalvf.nc
 #$fetch_cmd /scratch/cimes/wg4031/OISST/sst_oidaily_v2p1_icecorr_icec30_tripolar_${forceyr}.nc temp_restore.nc
 cd $workDir
 

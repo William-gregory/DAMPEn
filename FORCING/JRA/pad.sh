@@ -4,8 +4,8 @@ shopt -s nullglob
 
 module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
 
-src="/scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do"
-dst="/scratch/cimes/wg4031/DAMPEn/data/FORCING/JRA55do_pad"
+src="/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw"
+dst="/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded"
 
 if [ ! -d "$dst" ]; then
   mkdir -p "$dst"
@@ -18,7 +18,7 @@ trap 'rm -rf -- "$tmpdir"' EXIT
 # friver/licalvf are on the native JRA55do lat-lon grid, but the model's
 # data_table uses "none" interpolation for them, so they must be regridded
 # onto the OM4 tripolar ocean grid before use.
-mosaic_dir="/scratch/cimes/wg4031/DAMPEn/Input_Data/mosaic"
+mosaic_dir="/scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic"
 runoff_regrid_bin="/scratch/cimes/wg4031/DAMPEn/FRE-NCtools/build/src/runoff_regrid"
 
 for dir in "$src"/*/; do
