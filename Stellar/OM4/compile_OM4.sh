@@ -1,7 +1,8 @@
 #!/bin/bash
 
-cd /scratch/cimes/wg4031/DAMPEn
+workdir=/scratch/cimes/wg4031/DAMPEn
 proj=OM4_reference2
+cd $workdir
 
 if [ ! -d "MOM6-examples" ]; then
   git clone --recursive https://github.com/NOAA-GFDL/MOM6-examples.git MOM6-examples
@@ -10,12 +11,12 @@ if [ ! -d "MOM6-examples" ]; then
   rm -rf SIS2
   git clone -b Lecomte2013 https://github.com/m2lines/SIS2.git SIS2
 
-  cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+  cd $workdir/MOM6-examples
   mkdir build
 
 fi   
 
-cd /scratch/cimes/wg4031/DAMPEn/
+cd $workdir
 if [ ! -d "fre-nctools" ]; then
   git clone https://github.com/William-gregory/FRE-NCtools.git
 
@@ -30,7 +31,7 @@ if [ ! -d "fre-nctools" ]; then
   
   module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
   
-  repo="/scratch/cimes/wg4031/DAMPEn/FRE-NCtools"
+  repo="$workdir/FRE-NCtools"
   build="$repo/build"
   
   cd "$repo"
@@ -49,7 +50,7 @@ if [ ! -d "fre-nctools" ]; then
   echo "Built: $build/src/runoff_regrid"
   fi
 
-cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+cd $workdir/MOM6-examples
 cat > build/env <<'EOFA'
 module load intel-rt/2021.1.2 intel-tbb/2021.1.1 intel-mkl/2021.1.1 intel-debugger/10.0.0 intel-dpl/2021.1.2 /opt/intel/oneapi/compiler/2021.1.2/linux/lib/oclfpga/modulefiles/oclfpga
 module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
@@ -68,14 +69,14 @@ if [ ! -d "build/fms" ]; then
   (cd build/fms/; source ../env; make NETCDF=3 REPRO=1 libfms.a -j)
 fi
 
-cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
+cd $workdir/MOM6-examples
 
-if [ ! -d "build/${proj}" ]; then
-  mkdir -p build/${proj}/
-  (cd build/${proj}/; rm -f path_names; \
+if [ ! -d "build/$proj" ]; then
+  mkdir -p build/$proj/
+  (cd build/$proj/; rm -f path_names; \
   ../../src/mkmf/bin/list_paths -l ./ ../../src/MOM6/config_src/{infra/FMS1,memory/dynamic_nonsymmetric,drivers/FMS_cap,external} ../../src/SIS2/config_src/dynamic ../../src/MOM6/src/{*,*/*}/ ../../src/{atmos_null,coupler,land_null,ice_param,icebergs/src,SIS2,FMS/coupler,FMS/include}/)
-  (cd build/${proj}/; \
-  ../../src/mkmf/bin/mkmf -t ../../src/mkmf/templates/stellar-amd-intel.mk -o '-I../fms' -p ${proj} -l '-L../fms -lfms' -c '-Duse_AM3_physics -D_USE_LEGACY_LAND_' path_names )
+  (cd build/$proj/; \
+  ../../src/mkmf/bin/mkmf -t ../../src/mkmf/templates/stellar-amd-intel.mk -o '-I../fms' -p $proj -l '-L../fms -lfms' -c '-Duse_AM3_physics -D_USE_LEGACY_LAND_' path_names )
 
-  (cd build/${proj}/; source ../env; make REPRO=1 ${proj} -j)
+  (cd build/$proj/; source ../env; make REPRO=1 $proj -j)
 fi
