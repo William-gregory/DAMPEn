@@ -17,8 +17,37 @@ fi
 
 cd /scratch/cimes/wg4031/DAMPEn/
 if [ ! -d "fre-nctools" ]; then
-  git clone https://github.com/NOAA-GFDL/FRE-NCtools.git
-fi
+  git clone https://github.com/William-gregory/FRE-NCtools.git
+
+  set -euo pipefail
+
+  # Builds the FRE-NCtools runoff_regrid tool against the same module stack
+  # used by the OM4 runs. runoff_regrid.c has been patched to add a real
+  # --maxxgrid CLI flag (the compile-time MAXXGRID macro never actually
+  # reached the exchange-grid size check in create_xgrid.c, which was
+  # hardcoded to 1e6). Pass --maxxgrid at run time instead; it must stay
+  # below INT_MAX (2147483647) since get_maxxgrid() narrows to a 32-bit int.
+  
+  module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
+  
+  repo="/scratch/cimes/wg4031/DAMPEn/FRE-NCtools"
+  build="$repo/build"
+  
+  cd "$repo"
+  [ -x ./configure ] || autoreconf -i
+  
+  mkdir -p "$build"
+  cd "$build"
+  CC=mpicc FC=mpif90 ../configure --prefix="$build/../install"
+  
+  make -C lib clean >/dev/null 2>&1 || true
+  make -C src clean >/dev/null 2>&1 || true
+  
+  make -j4 -C lib
+  make -j4 -C src runoff_regrid
+  
+  echo "Built: $build/src/runoff_regrid"
+  fi
 
 cd /scratch/cimes/wg4031/DAMPEn/MOM6-examples
 cat > build/env <<'EOFA'
