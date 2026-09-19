@@ -39,7 +39,7 @@ mom6_vgrid_filepath = "/scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/vgrid_75_2m.n
 # Set to True to calculate flood fill indexes:
 calc_ffill_indexes = True
 # Set to True to save flood fill indexes to netCDF file:
-save_ffill_indexes = True
+save_ffill_indexes = False
 # Define filepath to read flood fill indexes from netCDF file - otherwise set to None:
 ffill_indexes_filepath = f"{working_dir}/woa23_ffill_indexes.nc"
 
@@ -48,13 +48,13 @@ calc_woa23_TEOS10 = True
 # Define filepath to read flood-filled & vertically interpolated TEOS-10 fields from netCDF file - otherwise set to None:
 woa23_TEOS10_filepath = f"{working_dir}/woa23_{woa23_decav}_TS_TEOS10.nc"
 # Set to True to save flood-filled & vertically interpolated TEOS-10 fields to netCDF file [uses woa23_TEOS10_filepath]:
-save_woa23_TEOS10 = True
+save_woa23_TEOS10 = False
 
 # -- Define output netCDF file parameters -- #
 # Define output chunk sizes:
 out_chunks = (1, 5, 32, 32)
 # Define output file path:
-output_filepath = f"{working_dir}/woa23_{woa23_decav}_TS_TEOS10_OM4.nc"
+output_filepath = f"/scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4MOM6/woa23_{woa23_decav}_TS_TEOS10_OM4.nc"
 
 # ============================================ END OF USER INPUTS ============================================ #
 
@@ -283,8 +283,42 @@ def write_regridded_woa23_data_to_dataset(ds_full_TS_vinterp, ds_mom6_grid, time
     for var in ds_TS_out.data_vars:
         ds_TS_out[var] = ds_TS_out[var].astype('float32')
 
+    # 1D coordinate variables expected by the regridding code
+    if "x" not in ds_TS_out:
+        ds_TS_out["x"] = xr.DataArray(np.arange(ds_TS_out.sizes["x"], dtype=float), dims=("x",))
+    if "y" not in ds_TS_out:
+        ds_TS_out["y"] = xr.DataArray(np.arange(ds_TS_out.sizes["y"], dtype=float), dims=("y",))
+
+    # Keep the 2D lat/lon grid
+    if "lat" not in ds_TS_out:
+        if "latitude" in ds_TS_out:
+            ds_TS_out = ds_TS_out.rename({"latitude": "lat"})
+    if "lon" not in ds_TS_out:
+        if "longitude" in ds_TS_out:
+            ds_TS_out = ds_TS_out.rename({"longitude": "lon"})
+
+    # Attach them as coordinates
+    ds_TS_out = ds_TS_out.set_coords(["x", "y", "lat", "lon"])
+
+    # Clear stale coordinate metadata
+    for v in ["salinity", "temperature"]:
+        if v in ds_TS_out:
+            ds_TS_out[v].attrs.pop("coordinates", None)
+            ds_TS_out[v].encoding.pop("coordinates", None)
+            ds_TS_out[v].attrs["coordinates"] = "y x lat lon"
+
     # Write WOA23 initial conditions to netCDF file:
-    ds_TS_out.to_netcdf(out_filepath, encoding={"temperature": {"chunksizes": out_chunks, "zlib":True, "complevel":4}, "salinity": {"chunksizes": out_chunks, "zlib":True, "complevel":4}}, unlimited_dims="time")
+    # NOTE: _FillValue is set explicitly to a real sentinel (not NaN) since MOM6's
+    # horiz_interp_and_extrap_tracer treats NaN _FillValue as "always missing" (any
+    # comparison against NaN is false), which corrupts every point of the field.
+    ds_TS_out.to_netcdf(
+        out_filepath,
+        encoding={
+            "temperature": {"chunksizes": out_chunks, "zlib": True, "complevel": 4, "_FillValue": 1.0e20},
+            "salinity": {"chunksizes": out_chunks, "zlib": True, "complevel": 4, "_FillValue": 1.0e20},
+        },
+        unlimited_dims="time",
+    )
 
 # ============================================ MAIN WORKFLOW ============================================ #
 if __name__ == "__main__":

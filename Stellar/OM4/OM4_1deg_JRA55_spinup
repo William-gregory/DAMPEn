@@ -955,6 +955,7 @@ cat > $workDir/INPUT/MOM_override << MOM_OVERRIDE_EOF
 #override Z_INIT_FILE_PTEMP_VAR = "temperature"
 #override Z_INIT_FILE_SALT_VAR = "salinity"
 #override Z_INIT_ALE_REMAPPING = True
+#override TEMP_SALT_INIT_VERTICAL_REMAP_ONLY = True
 #override GEOTHERMAL_FILE = "geothermal_heating_1deg.nc"
 MOM_OVERRIDE_EOF
 
