@@ -53,7 +53,7 @@ save_woa23_TEOS10 = False
 # Define output chunk sizes:
 out_chunks = (1, 5, 32, 32)
 # Define output file path:
-output_filepath = f"{working_dir}/woa23_{woa23_decav}_TS_TEOS10_eORCA1.nc"
+output_filepath = f"/scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4NEMO/woa23_{woa23_decav}_TS_TEOS10_eORCA1.nc"
 # Set to True to save initial conditions to separate (JFM, AMJ, JAS, OND) netCDF files [eORCA12]:
 save_multi_files = False
 
