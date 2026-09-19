@@ -49,4 +49,10 @@ The input data files, including coordinate information, `MOM_input` and `SIS_inp
 
     python create_initial_conditions_MOM6.py
 
-Here we download thr `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The create initial conditions script is borrowed from the National Oceanography Centre (NOC) Near-Present-Day repo (described below). This combines all WOA data, converts to TEOS-10 and then conservatively remaps the data to the MOM6 ocean grid (horizontal and vertical).
+Here we download the `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The python script is borrowed from the National Oceanography Centre (NOC) [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) (described below). This script combines all WOA data, converts to TEOS-10 and then conservatively remaps to the MOM6 1-degree ocean grid (horizontal and vertical).
+
+#### Run a spin-up simulation
+Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
+
+    cd /scratch/$USER/DAMPEn/Stellar/OM4/
+    sbatch OM4_1deg_JRA55_spinup
