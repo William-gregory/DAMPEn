@@ -41,4 +41,12 @@ To execute the padding script, simply do:
 Note that `FORCING/JRA/pad.sh` also regrids the `friver` and `licalvf` data using the `runoff-regrid` package from [FRE-NCtools](https://github.com/NOAA-GFDL/MOM6-examples). This does a conservative mapping from the JRA 0.25 grid, to the OM4 1deg grid.
 
 #### Prepare Initial Conditions
-The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. 
+The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. To download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
+
+    cd /scratch/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
+    chmod 777 download_WOA.sh
+    ./download_WOA.sh
+
+    python create_initial_conditions_MOM6.py
+
+Here we download thr `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The create initial conditions script is borrowed from the National Oceanography Centre (NOC) Near-Present-Day repo (described below). This combines all WOA data, converts to TEOS-10 and then conservatively remaps the data to the MOM6 ocean grid (horizontal and vertical).
