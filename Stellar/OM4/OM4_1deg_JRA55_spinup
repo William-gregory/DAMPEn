@@ -4,8 +4,9 @@
 #SBATCH --job-name=OM4_1deg_JRA55_spinup
 #SBATCH --mail-user=wg4031@princeton.edu
 #SBATCH --mail-type=fail
-#SBATCH --nodes=1
+#SBATCH --nodes=2
 #SBATCH --ntasks=72
+#SBATCH --ntasks-per-node=36
 #SBATCH --exclusive
 #SBATCH --qos=cimes-short
 #SBATCH --mem-per-cpu=2G
@@ -61,10 +62,10 @@ set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/OM4_1deg_JRA55_spin
 set -r executable = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/build/OM4_reference/OM4_reference
 set -r segmentsPerSimulation = 12
 set segmentsPerPPCall = 0
-set -r segmentsPerJob = 12
-set -r monthslist = ( 12 12 12 12 12 12 12 12 12 12 12 12 )
-set -r dayslist = ( 0 0 0 0 0 0 0 0 0 0 0 0 )
-set -r hourslist = ( 0 0 0 0 0 0 0 0 0 0 0 0 )
+set -r segmentsPerJob = 7
+set -r monthslist = ( 12 12 12 12 12 12 12 )
+set -r dayslist = ( 0 0 0 0 0 0 0 )
+set -r hourslist = ( 0 0 0 0 0 0 0 )
 set -r timeStampOptions = ( -f digital )
 set -r baseDate = '1958 1 1 0 0 0'
 set -r mailMode = fail
