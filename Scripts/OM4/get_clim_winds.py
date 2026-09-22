@@ -16,5 +16,6 @@ uas_regrid = regrid(uas).chunk({'time': -1, 'yT':16, 'xT':32})
 
 clim_index = (uas_regrid.time.dt.dayofyear - 1) * 8 + (uas_regrid.time.dt.hour // 3)
 uas_regrid = uas_regrid.groupby(clim_index).mean(dim="time").rename({"group": "time"})
+uas_regrid["time"] = uas_regrid["time"].astype("float64")
 uas_regrid = uas_regrid.chunk({'time':1, 'yT':-1, 'xT':-1})
-uas_regrid.to_netcdf('/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/JRA55_3hr_climatology_windspeed_1971-2000_OM4grid.nc')
+uas_regrid.to_netcdf('/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/JRA55_3hr_climatology_windspeed_1971-2000_OM4grid.nc',encoding={'time': {'dtype': 'float64'}},unlimited_dims=['time'])
