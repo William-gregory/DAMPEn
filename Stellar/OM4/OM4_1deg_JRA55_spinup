@@ -322,6 +322,17 @@ if ( $?ireload ) then
    @ currentSeg = ( $ireload - 1 ) * $segmentsPerJob + $irun
 endif
 
+# Resume from the latest archived restart when this script is submitted manually
+# or after a job failure. Restart archives are named YYYYMMDD.tar.
+set latestRestart = `find $archiveDir/restart -maxdepth 1 -type f -name '*.tar' | sort | tail -1`
+if ( "$latestRestart" != '' ) then
+   set restartDate = `basename $latestRestart .tar`
+   set restartYear = `echo $restartDate | cut -c1-4`
+   @ currentSeg = $restartYear - $fyear + 1
+   set fyear = $restartYear
+   echo "Resuming from $latestRestart at segment $currentSeg"
+endif
+
 if ( -e $workDir ) then
    if ( -d $workDir ) then
       if ( -r $workDir ) then
@@ -494,6 +505,10 @@ if ( $gridSpecStatus ) then
 endif
 
 unset gridSpecStatus
+
+if ( "$latestRestart" != '' ) then
+   tar -xf $latestRestart -C $workDir/INPUT || exit 1
+endif
 
 @ initCondStatus = 0
 
