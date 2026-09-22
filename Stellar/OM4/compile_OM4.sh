@@ -1,7 +1,7 @@
 #!/bin/bash
 
 workdir=/scratch/cimes/wg4031/DAMPEn
-proj=OM4_reference
+proj=OM4_Lecomte2013
 cd $workdir
 
 chmod 777 Scripts/OM4/fre_scripts/*
