@@ -14,16 +14,13 @@
   TIME_UNITS=0 # 0=years ; 1=days ; 2=hours
 # Restart/resubmission frequency (in TIME_UNITS)
   FREQRST=1
-# job-step initial time step (0: infer from time.step)
-# IT000 != 0 -> auto-resubmission is switched OFF
-  IT000=0
-#
 # Simulation original starting time step (unchanged for LENGTHxTIME_UNITS)
   ITBEGIN=1
-# Simulation length (in TIME_UNITS) 
-  LENGTH=51
-# Name of this script (to resubmit)
-  SCRIPTNAME=eORCA1_JRA55_spinup
+# Simulation length (in TIME_UNITS) -- 12 years, to match the OM4 JRA55 spinup
+  LENGTH=12
+# Name of this script (to resubmit) -- absolute path, since sbatch/time_step_chk
+# run with cwd=$workdir, not the directory this script was originally submitted from
+  SCRIPTNAME=/scratch/cimes/wg4031/DAMPEn/Stellar/NEMO-SI3/eORCA1_JRA55_spinup
 # If conducting the repeat and reset T and S spinup set SPIN to 1, else set to 0
   SPIN=0
 #
@@ -31,18 +28,211 @@
 # years, means job-steps have to be limited to no more than 10 years. Force this if
 # yearly time units are used:
 #
+# Model configuration name (matches the cn_exp used below and restart file prefixes)
+  EXP=eORCA1
+# Simulation start date (matches the OM4 JRA55 spinup's 1958 start year)
+  NN_DATE0=19580101
 
-rundir="/scratch/cimes/wg4031/$SCRIPTNAME"
-workdir="$rundir"/work/"$SLURM_JOB_ID"
-if [ ! -d "$workdir" ]; then
-  mkdir -p "$workdir/INPUT/"
-  mkdir -p "$rundir"/RESTARTS/
-  mkdir -p "$rundir"/OUTPUT/
-fi
+# ---- persistent locations (survive across jobs, mirrors the OM4 archiveDir layout) ----
+  rundir="/scratch/cimes/wg4031/$SCRIPTNAME"
+  restartdir="$rundir"/restart
+  historydir="$rundir"/history
+  logdir="$rundir"/LOGS
+# ---- ephemeral per-job compute location (equivalent to OM4's workDir/$FRE_JOBID) ----
+  workdir="$rundir"/work/"$SLURM_JOB_ID"
+# ---- static reference config (namelists/xml/aux data), equivalent to OM4's Input_Data/OM4 ----
+  cfgdir="/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3"
+# ---- compiled executables ----
+  nemoexe="/scratch/cimes/wg4031/DAMPEn/NOC_Near_Present_Day/nemo/cfgs/GLOBAL_QCO/BLD/bin/nemo.exe"
+  export XIO_HOME="/scratch/cimes/wg4031/DAMPEn/xios"
+
+mkdir -p "$workdir/INPUT/" "$restartdir" "$historydir" "$logdir"
+
+### Link static config/xml/reference files and the executables into the work dir
+cd "$workdir"
+ln -sf "$cfgdir"/iodef.xml "$cfgdir"/axis_def_nemo.xml \
+       "$cfgdir"/domain_def_nemo.xml "$cfgdir"/grid_def_nemo.xml \
+       "$cfgdir"/field_def_nemo-ice.xml "$cfgdir"/field_def_nemo-oce.xml \
+       "$cfgdir"/namelist_ref "$cfgdir"/namelist_ice_ref "$cfgdir"/time_step_chk .
+ln -sf "$cfgdir"/bfr_coef.nc "$cfgdir"/eddy_viscosity_3D.nc "$cfgdir"/shlat2d.nc .
+# editable copy: this file gets modified in-place by edit_var below
+cp -f "$cfgdir"/namelist_ice_cfg ./namelist_ice_cfg
+ln -sf "$nemoexe" nemo
+
+# ---- diag table: which fields get written, at which frequency, into which files ----
+# (the NEMO/XIOS equivalent of the OM4 diag_table, kept inline here since it's
+#  expected to differ run-to-run rather than shared as a static xml file)
+cat > "$workdir"/context_nemo.xml << 'EOFC'
+<!--
+ ============================================================================================== 
+    NEMO context
+============================================================================================== 
+-->
+<context id="nemo">
+    <!-- $id$ -->
+    <variable_definition>
+       <!-- Year/Month/Day of time origin for NetCDF files; defaults to 1800-01-01 -->
+       <variable id="ref_year"  type="int"> 1900 </variable>
+       <variable id="ref_month" type="int"> 01 </variable>
+       <variable id="ref_day"   type="int"> 01 </variable>
+       <variable id="rho0"      type="float" > 1026.0 </variable>
+       <variable id="cpocean"   type="float" > 3991.86795711963 </variable>
+       <variable id="convSpsu"  type="float" > 0.99530670233846  </variable>
+       <variable id="rhoic"     type="float" > 917.0 </variable>
+       <variable id="rhosn"     type="float" > 330.0 </variable>
+       <variable id="missval"   type="float" > 1.e20 </variable>
+    </variable_definition>
+
+<!-- Fields definition -->
+    <field_definition src="./field_def_nemo-oce.xml"/>       <!--  NEMO ocean dynamics                     -->
+    <field_definition src="./field_def_nemo-ice.xml"/>       <!--  NEMO ocean sea ice                      -->
+
+<!-- Files definition (diag table): ocean dynamics, monthly only -->
+    <file_definition type="one_file" compression_level="1" name="OUTPUT/@expname@_@freq@" sync_freq="1mo" min_digits="4">
+      <file_group id="1m" output_freq="1mo" split_freq="1mo" output_level="10" enabled=".TRUE.">  <!-- 1mo files -->
+
+        <file id="file10" mode="write" writer="t1mwriter" gatherer="tgatherer" using_server2="true" name_suffix="_grid_T" description="ocean T grid variables" >
+          <field field_ref="sst_con"         name="tos_con"      standard_name="sea_surface_temperature" />
+        </file>
+
+      </file_group>
+    </file_definition>
+
+<!-- Files definition (diag table): sea ice, monthly only -->
+    <file_definition type="one_file" compression_level="1" name="OUTPUT/@expname@_@freq@" sync_freq="1mo" min_digits="4">
+      <file_group id="1m" output_freq="1mo" split_freq="1mo" output_level="10" enabled=".TRUE.">  <!-- 1m files -->
+        <file id="file61" mode="write" writer="iwriter" gatherer="igatherer" using_server2="true" name_suffix="_icemod" description="ice variables" enabled=".true." >
+          <field field_ref="iceconc"          name="siconc" />
+          <field field_ref="icethic"          name="sithic" />
+        </file>
+      </file_group>
+    </file_definition>
+
+<!-- Axis definition -->
+    <axis_definition src="./axis_def_nemo.xml"/>
+
+<!-- Domain definition -->
+    <domain_definition src="./domain_def_nemo.xml"/>
+
+<!-- Grids definition -->
+    <grid_definition   src="./grid_def_nemo.xml"/>
+
+</context>
+EOFC
 
 ### Link data sets to input dir
-cd $workdir/INPUT
-ln -sf /scratch/cimes/wg4031/Input_Data/NEMO-SI3/domain_cfg.nc domain_cfg.nc
+cd "$workdir"/INPUT
+ln -sf "$cfgdir"/domain_cfg.nc domain_cfg.nc
+ln -sf "$cfgdir"/bfr_coef.nc "$cfgdir"/eddy_viscosity_3D.nc "$cfgdir"/shlat2d.nc .
+ln -sf /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4NEMO/woa23_decav71A0_TS_TEOS10_eORCA1.nc woa23_decav71A0_TS_TEOS10_eORCA1.nc
+
+
+cd "$workdir"
+
+# ========================================================
+# Define useful functions (needed before restart detection below)
+get_var () {
+    VARNAME=$1
+    NAMNAME=$2
+    VAR=$(grep "^\s*${VARNAME}\s*=.*" "$NAMNAME" | sed "s/[', ]//g")
+    VAR=${VAR%%!*}
+    VAR=${VAR#*=}
+    echo "$VAR"
+}
+
+edit_var () {
+    VARNAME=$1
+    VAR=$2
+    NAMNAMES=${*:3}
+    CMD=$(echo sed -i "\"s|^\s*${VARNAME}\s*=.*|\t${VARNAME} = ${VAR},|g\"" "$NAMNAMES")
+    eval "$CMD"
+}
+
+get_timestep () {
+    TIMENAME=$1
+    TIMESTEP=$(grep -Eo '[0-9\.]+' "$TIMENAME")
+    echo "$TIMESTEP"
+}
+date_from_restart() {
+    # Retrieves the date variable from a restart file and also returns the appropriate year
+    # for the itend calculation. If the restart is from a date in December, then the next year
+    # is returned
+    if [ -f $1 ] ; then
+     DATEN=$(ncdump -v ndastp $1 | grep "ndastp =" | awk '{print $3}' )
+     YRST=${DATEN:0:4}
+     MTHN=${DATEN:4:2}
+     DAY=${DATEN:6:2}
+     if [ "$MTHN" == "12" ] ; then
+      YNXT=$(( $YRST + 1 ))
+     else
+      YNXT=$YRST
+      # YRST unchanged but restarting before the last month risks itend calculation not providing an end-of-year timestep
+     fi
+     echo $YRST $MTHN $DAY $YNXT
+    else
+     echo "1800 01 01 -1"
+    fi
+}
+greg_length() {
+    # Returns length of given year in days (Gregorian calendar)
+    YR=$1
+    if [ $(( $YR % 400 )) -eq 0 ] ; then
+      echo 366
+    elif [ $(( $YR % 100 )) -eq 0 ] ; then
+      echo 365
+    elif [ $(( $YR % 4 )) -eq 0 ] ; then
+      echo 366
+    else
+     echo 365
+    fi
+}
+
+# ---- determine restart continuation from the persistent restart archive ----
+# (each job gets a brand-new $workdir, so "time.step" from a previous job is not
+#  available here -- instead infer the last completed timestep from the newest
+#  restart file already archived in $restartdir, the NEMO analogue of the OM4
+#  "resume from the latest archived restart tar" logic)
+LATEST_RESTART=$(ls -1 "$restartdir"/${EXP}_[0-9]*_restart*.nc 2>/dev/null | sort | tail -1)
+if [ -n "$LATEST_RESTART" ]; then
+    TSTEP=$(basename "$LATEST_RESTART" | sed -E "s/^${EXP}_([0-9]{8})_restart.*/\1/")
+    TSTEP=$((10#$TSTEP))
+    IT000=$((TSTEP + 1))
+else
+    TSTEP=0
+    IT000=1
+fi
+RESUBMIT=true
+
+# Get dt
+DT=$(get_var rn_Dt "$cfgdir"/namelist_cfg)
+DT=${DT%.*}
+
+# Edit namelists
+if [ "$IT000" -gt 1 ]; then
+    # Use restarts
+    RST_DIR="$restartdir"
+    OCERST_IN=${EXP}_$(printf "%08d" "$TSTEP")_restart
+    ICERST_IN=${OCERST_IN}_ice
+
+    RST_FILE="none"
+    if [ -f $RST_DIR/${OCERST_IN}.nc ] ; then
+      RST_FILE=$RST_DIR/${OCERST_IN}.nc
+    elif [ -f $RST_DIR/${OCERST_IN}_0000.nc ] ; then
+      RST_FILE=$RST_DIR/${OCERST_IN}_0000.nc
+    fi
+    read -r RST_YR START_MTH START_DAY START_YR <<< "$(date_from_restart $RST_FILE )"
+    echo "Start year is: " $START_YR
+else
+    # Start from rest
+    DATE0=$NN_DATE0
+    START_YR=${DATE0:0:4} ; START_MTH=${DATE0:4:2} ; START_DAY=${DATE0:6:2}
+fi
+
+# Forcing year: JRA55-do files are matched to the model year currently being run
+forceyr=$START_YR
+
+### Link data sets to input dir
+cd "$workdir"/INPUT
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_huss.nc
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/prra/prra_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prra.nc
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc JRA_prsn.nc
@@ -54,22 +244,21 @@ ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/uas/uas_input4MIPs_atmospher
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc JRA_vas.nc
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/friver/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_friver.nc
 ln -sf /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw/licalvf/licalvf_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc JRA_licalvf.nc
-ln -sf /scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4NEMO/woa23_decav71A0_TS_TEOS10_eORCA1.nc woa23_decav71A0_TS_TEOS10_eORCA1.nc 
-#$fetch_cmd /scratch/cimes/wg4031/OISST/sst_oidaily_v2p1_icecorr_icec30_tripolar_${forceyr}.nc temp_restore.nc
+cd "$workdir"
 
-cat > $workdir/namelist_cfg << 'EOFA'
+cat > "$workdir"/namelist_cfg << EOFA
 &namrun
     cn_exp = 'eORCA1',
 	nn_it000 = CHANGEME,
 	nn_itend = CHANGEME,
-    nn_date0 = 19760101,
+    nn_date0 = $NN_DATE0,
 	ln_rstart = CHANGEME,
         ln_reset_ts=.false.,
     nn_leapy = 1,
     nn_rstctl = 2,
 	cn_ocerst_in = 'CHANGEME',
-    cn_ocerst_indir = './RESTARTS',
-    cn_ocerst_outdir = './RESTARTS',
+    cn_ocerst_indir = '$restartdir',
+    cn_ocerst_outdir = '$restartdir',
     nn_stock = 70128,
     ln_mskland = .true.,
     ln_rst_list = .false.
@@ -293,111 +482,20 @@ if [ "$TIME_UNITS" -eq 0 ] ; then
     if [ "$FREQRST" -gt 10 ] ; then FREQRST=10 ; fi
 fi
 # ========================================================
-## modules load
+## modules load (matches the environment nemo/xios were compiled with, see compile_NPD.sh)
 module purge
-module load NEMO/prg-env
-module load libfabric/1.18.0-GCCcore-12.3.0
+module load intel/2021.1
+module load intel-mpi/intel/2021.13
+module load hdf5/intel-2021.1/intel-mpi/1.10.6
+module load netcdf/intel-2021.1/hdf5-1.10.6/intel-mpi/4.7.4
 
-# ========================================================
-# Define useful functions
-get_var () {
-    VARNAME=$1
-    NAMNAME=$2
-    VAR=$(grep "^\s*${VARNAME}\s*=.*" "$NAMNAME" | sed "s/[', ]//g")
-    VAR=${VAR%%!*}
-    VAR=${VAR#*=}
-    echo "$VAR"
-}
-
-edit_var () {
-    VARNAME=$1
-    VAR=$2
-    NAMNAMES=${*:3}
-    CMD=$(echo sed -i "\"s|^\s*${VARNAME}\s*=.*|\t${VARNAME} = ${VAR},|g\"" "$NAMNAMES")
-    eval "$CMD"
-}
-
-get_timestep () {
-    TIMENAME=$1
-    TIMESTEP=$(grep -Eo '[0-9\.]+' "$TIMENAME")
-    echo "$TIMESTEP"
-}
-date_from_restart() {
-    # Retrieves the date variable from a restart file and also returns the appropriate year 
-    # for the itend calculation. If the restart is from a date in December, then the next year
-    # is returned
-    if [ -f $1 ] ; then
-     DATEN=$(ncdump -v ndastp $1 | grep "ndastp =" | awk '{print $3}' ) 
-     YRST=${DATEN:0:4}
-     MTHN=${DATEN:4:2}
-     DAY=${DATEN:6:2}
-     if [ "$MTHN" == "12" ] ; then
-      YNXT=$(( $YRST + 1 ))
-     else
-      YNXT=$YRST
-      # YRST unchanged but restarting before the last month risks itend calculation not providing an end-of-year timestep
-     fi
-     echo $YRST $MTHN $DAY $YNXT
-    else
-     echo "1800 01 01 -1"
-    fi
-}
-greg_length() {
-    # Returns length of given year in days (Gregorian calendar)
-    YR=$1
-    if [ $(( $YR % 400 )) -eq 0 ] ; then
-      echo 366
-    elif [ $(( $YR % 100 )) -eq 0 ] ; then
-      echo 365
-    elif [ $(( $YR % 4 )) -eq 0 ] ; then
-      echo 366
-    else
-     echo 365
-    fi
-}
-
-# Get it000
-if [ "$IT000" -eq 0 ]; then
-    RESUBMIT=true
-    if test -f "time.step"; then
-        IT000=$(get_timestep time.step)
-    fi
-    IT000=$(( IT000 + 1 ))
-else
-    RESUBMIT=false
-fi
-
-# Get dt
-cd $workdir
-DT=$(get_var rn_Dt namelist_cfg)
-DT=${DT%.*}
-
-# Edit namelists
+# ---- apply restart state to the namelists just written from the heredocs above ----
 if [ "$IT000" -gt 1 ]; then
-    # Use restarts
     edit_var ln_rstart ".true." ./namelist_cfg
     edit_var ln_tsd_init ".false." ./namelist_cfg
-
-    # Set start
-    TSTEP=$((IT000 - 1))
-    IT000=$((TSTEP + 1))
     edit_var "nn_it000" "$IT000" ./namelist_cfg
-
-    # Set restart prefixes
-    EXP=$(get_var cn_exp ./namelist_cfg)
-    RST_DIR=$(get_var cn_ocerst_indir ./namelist_cfg)
-    OCERST_IN=${EXP}_$(printf "%08d" "$TSTEP")_restart
-    ICERST_IN=${OCERST_IN}_ice
     edit_var cn_ocerst_in "'${OCERST_IN}'" ./namelist_cfg
     edit_var cn_icerst_in "'${ICERST_IN}'" ./namelist_ice_cfg
-
-    RST_FILE="none"
-    if [ -f $RST_DIR/${OCERST_IN}.nc ] ; then
-      RST_FILE=$RST_DIR/${OCERST_IN}.nc
-    elif [ -f $RST_DIR/${OCERST_IN}_0000.nc ] ; then
-      RST_FILE=$RST_DIR/${OCERST_IN}_0000.nc
-    fi
-    read -r RST_YR START_MTH START_DAY START_YR <<< "$(date_from_restart $RST_FILE )"
 
     if [ $SPIN = 1 ] ; then
       START_YR=$RST_YR
@@ -410,9 +508,6 @@ if [ "$IT000" -gt 1 ]; then
       echo "Error: it is unclear whether this is a spinup with T and S reset, or a normal simulation"
       exit 1
     fi
-
-    echo "Start year is: " $START_YR
-
 else
     # Start from rest
     edit_var ln_rstart ".false." ./namelist_cfg
@@ -420,20 +515,21 @@ else
     edit_var cn_ocerst_in "'dummy'" ./namelist_cfg
     edit_var cn_icerst_in "'dummy'" ./namelist_ice_cfg
     edit_var nn_it000 "1" ./namelist_cfg
-    DATE0=$(get_var nn_date0 ./namelist_cfg)
-    START_YR=${DATE0:0:4} ; START_MTH=${DATE0:4:2} ; START_DAY=${DATE0:6:2}
     if [ "$START_MTH" -ne "01" ] ; then
       echo "Warning: not starting at the beginning of the year; itend calculation may not result in an end-of-year finish"
     fi
 fi
-    
+
+# Ice restarts persist to the same archive as ocean restarts
+edit_var cn_icerst_indir "'$restartdir'" ./namelist_ice_cfg
+edit_var cn_icerst_outdir "'$restartdir'" ./namelist_ice_cfg
+
 if [ "$START_YR" -lt 0 ] ; then
     # START_YR not discoverable; assume 365 day year
     YR_LEN=365
 else
     YR_LEN=$(greg_length $START_YR )
 fi
-
 
 # Edit nn_itend and (possibly) ln_rst_list and nn_stocklist
 # Deal with frequency and length units (convert to hours in all cases)
@@ -443,8 +539,7 @@ if [ "$TIME_UNITS" -eq 0 ]; then
     # First calculate the final timestep of the experiment based on LENGTH, ITBEGIN and nn_date0 
     # For simplicity, assume always starting at the beginning of the year.
     #
-    DATE0=$(get_var nn_date0 ./namelist_cfg)
-    EXP_START_YR=${DATE0:0:4} ; EXP_START_MTH=${DATE0:4:2} ; EXP_START_DAY=${DATE0:6:2}
+    EXP_START_YR=${NN_DATE0:0:4}
     EXP_LENGTH=$(greg_length $EXP_START_YR )
     LT=$(( LENGTH - 1 ))
     if [ "$LT" -gt 0 ] ; then
@@ -503,19 +598,11 @@ if [ "$ITEND" -ge "$FINAL" ]; then
 fi
 edit_var nn_itend "$ITEND" ./namelist_cfg
 
-# Submit next job
+# Submit next job (the next job re-derives IT000/forceyr from the newest file in $restartdir)
 if [ "$ITEND" -lt "$FINAL" ] && [ "$RESUBMIT" = true ]; then
     sbatch --dependency=afterok:"$SLURM_JOB_ID" "$SCRIPTNAME"
 fi
 
-# Create directories
-mkdir -p {RESTARTS,OUTPUT}
-
-# Link nemo
-ln -fs ../BLD/bin/nemo.exe nemo
-
-export XIO_HOME=/dssgfs01/working/atb299/XIOS3
-#
 export OMP_NUM_THREADS=1
 export I_MPI_SHM=off
 unset I_MPI_PMI_LIBRARY 
@@ -525,16 +612,16 @@ unset I_MPI_PMI_LIBRARY
 
 mpiexec.hydra -print-rank-map -ppn 1 -np 40 $XIO_HOME/bin/xios_server.exe : -np 552 ./nemo
 
-# Move log files
-mkdir -p LOGS/"$SLURM_JOB_ID"
-mv {*.dat,*output*,*.stat*,communication_report.txt} LOGS/"$SLURM_JOB_ID"
+# Move log files to the persistent log archive (workdir is deleted at the end of this script)
+mkdir -p "$logdir/$SLURM_JOB_ID"
+mv -f *.dat *output* *.stat* communication_report.txt "$logdir/$SLURM_JOB_ID"/ 2>/dev/null
 
 # Check time.step and ocean.output
 for NAMELIST in *namelist_cfg; do
 
     # Check that ocean.output exist
     OUTNAME=${NAMELIST//namelist_cfg/ocean.output}
-    OUTNAME=LOGS/"$SLURM_JOB_ID"/"$OUTNAME"
+    OUTNAME="$logdir/$SLURM_JOB_ID"/"$OUTNAME"
     if [ ! -f  "$OUTNAME" ]; then
         echo "E R R O R : $OUTNAME is missing."
         exit 1
@@ -562,4 +649,11 @@ for NAMELIST in *namelist_cfg; do
         exit 1
     fi
 done
+
+# ---- archive history output and clean up the ephemeral work dir (restarts already went ----
+# ---- straight to $restartdir; this mirrors OM4's history staging + workDirCleaner)     ----
+find "$workdir" -maxdepth 1 -type f -name '*.nc' -exec mv -f {} "$historydir"/ \;
+cd "$rundir"
+rm -rf "$workdir"
+
 

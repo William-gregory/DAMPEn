@@ -1,12 +1,12 @@
 #!/bin/csh -fx
-#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp/stdout/run
-#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp/stdout/run/%x.o%j
-#SBATCH --job-name=OM4_1deg_JRA55_Lecomte2013
+#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp/stdout/run
+#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp/stdout/run/%x.o%j
+#SBATCH --job-name=OM4_1deg_JRA55_Lecomte2013_Ks
 #SBATCH --mail-user=wg4031@princeton.edu
 #SBATCH --mail-type=fail
-#SBATCH --nodes=2
+#SBATCH --nodes=1
 #SBATCH --ntasks=72
-#SBATCH --ntasks-per-node=36
+#SBATCH --ntasks-per-node=72
 #SBATCH --qos=cimes-short
 #SBATCH --mem-per-cpu=2G
 #SBATCH --time=24:00:00
@@ -50,14 +50,14 @@ if ( $echoOn ) set echo
 
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
-set -r name = OM4_1deg_JRA55_Lecomte2013
-set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp/state/run
-set -r workDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/work/$FRE_JOBID
-set -r ptmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ptmp
-set -r archiveDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp
-set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/OM4_1deg_JRA55_Lecomte2013
+set -r name = OM4_1deg_JRA55_Lecomte2013_Ks
+set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp/stdout/run
+set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp/stdout/run
+set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp/state/run
+set -r workDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/work/$FRE_JOBID
+set -r ptmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ptmp
+set -r archiveDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp
+set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/OM4_1deg_JRA55_Lecomte2013_Ks
 set -r executable = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/build/OM4_Lecomte2013/OM4_Lecomte2013
 set -r segmentsPerSimulation = 54
 set segmentsPerPPCall = 0
@@ -70,7 +70,7 @@ set -r baseDate = '1970 1 1 0 0 0'
 set -r mailMode = fail
 set -r mailList = wg4031@princeton.edu
 set -r includeDir = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/ice_ocean_SIS2/OM_1deg/
-set -r ardiffTmpdir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ptmp
+set -r ardiffTmpdir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ptmp
 
 set -r flagRunTypeProduction
 set -r flagCheckSumOff
@@ -90,7 +90,7 @@ set -r flagOutputCheckOff
 set -r flagVerbosityOff
 set -r flagOutputFillGridOff
 
-set outputDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013/ncrc5.intel-classic-repro-openmp
+set outputDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_Lecomte2013_Ks/ncrc5.intel-classic-repro-openmp
 set gridSpec = /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/restart/19700101.tar
 set fyear = `echo $baseDate | awk '{print $1}'`
@@ -576,7 +576,7 @@ endif
 echo "DIAG C: before diag_table heredoc, restart_flag defined=$?restart_flag" > /dev/stderr
 
 cat >> diag_table <<EOF
-OM4_1deg_JRA55_Lecomte2013
+OM4_1deg_JRA55_Lecomte2013_Ks
 1970 1 1 0 0 0
      "grid_spec",            -1,  "months",  1, "days", "time"
 "ice_static",           -1, "months",  1, "days", "time"
@@ -1018,6 +1018,7 @@ cat > $workDir/INPUT/SIS_override << EOF
 #override SIS_CONTINUITY_SCHEME = "PCM"
 #override SIS_TRACER_ADVECTION_SCHEME = "PPM:H3"
 #override RESTART_CHECKSUMS_REQUIRED = False
+#override LECOMTE_KS = True
 EOF
 
 cat > $workDir/INPUT/MOM_layout << MOM_LAYOUT_EOF
