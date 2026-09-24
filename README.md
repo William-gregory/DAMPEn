@@ -64,3 +64,33 @@ The reference simulation is effectively just a continuation of the spin-up, but 
 
     cd /scratch/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_reference
+
+### Compiling and Running NEMO-SI3
+
+#### Compile
+The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) repo, which itself clones version 4.2 of NEMO. The compile script also builds a series of environment files specific to Stellar. These will need changing depending on the HPC.
+
+    cd /scratch/$USER/DAMPEn/Stellar/NEMO-SI3/
+    chmod 777 compile_NPD.sh
+    ./compile_NPD.sh
+
+#### Prepare Initial Conditions
+There are several input files which are needed to run NEMO-SI3 in eORCA1 configuration. These include:
+
+   domain_cfg.nc (grid definition)
+   shlat2d.nc (coastal/lateral friction)
+   goutorbe_1x1_0360_eORCA1_v2.2x.nc (geothermal heating)
+   eORCA1_runoff_GO6_icb.nc (river and ice shelf runoff)
+   eddy_viscosity_3D.nc (for lateral momentum/tracer mixing scheme)
+   bfr_coef.nc (for ocean bottom drag)
+   zdfiwm_forcing_eORCA1.nc (for internal wave-driven mixing)
+   weights_JRA_eORCA1_bicub.nc (regridding weights for JRA55)
+   weights_JRA_eORCA1_bilin.nc (regridding weights for JRA55)
+   merged_ESACCI_BIOMER4V1R1_CHL_eORCA1.nc (chlorophyll concentration for ocean shortwave pen)
+
+Unforunately these are too big to host on GitHub. I will eventually put these on zenodo, but in the mean time, please email me at william.gregory@ucl.ac.uk and I can share upon request.
+
+For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python scripts which regrids the raw data to the eORCA1 grid.
+
+    cd /scratch/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
+    python create_initial_conditions_eORCA1.py

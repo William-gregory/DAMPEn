@@ -4,6 +4,15 @@
 /MOM6-examples/
 /Input_Data/OM4/mosaic.tar
 /Input_Data/NEMO-SI3/domain_cfg.nc
+/Input_Data/NEMO-SI3/eddy_viscosity_3D.nc
+/Input_Data/NEMO-SI3/eORCA1_runoff_GO6_icb.nc
+/Input_Data/NEMO-SI3/goutorbe_1x1_0360_eORCA1_v2.2x.nc
+/Input_Data/NEMO-SI3/shlat2d.nc
+/Input_Data/NEMO-SI3/weights_JRA_eORCA1_bicub.nc
+/Input_Data/NEMO-SI3/weights_JRA_eORCA1_bilin.nc
+/Input_Data/NEMO-SI3/zdfiwm_forcing_eORCA1.nc
+/Input_Data/NEMO-SI3/bfr_coef.nc
+/Input_Data/NEMO-SI3/merged_ESACCI_BIOMER4V1R1_CHL_eORCA1.nc
 /xios/
 /NOC_Near_Present_Day/
 /INITIAL_CONDITIONS/WOA/raw/
