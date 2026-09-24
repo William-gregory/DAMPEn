@@ -77,16 +77,16 @@ The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Re
 #### Prepare Initial Conditions
 There are several input files which are needed to run NEMO-SI3 in eORCA1 configuration. These include:
 
-   domain_cfg.nc (grid definition)
-   shlat2d.nc (coastal/lateral friction)
-   goutorbe_1x1_0360_eORCA1_v2.2x.nc (geothermal heating)
-   eORCA1_runoff_GO6_icb.nc (river and ice shelf runoff)
-   eddy_viscosity_3D.nc (for lateral momentum/tracer mixing scheme)
-   bfr_coef.nc (for ocean bottom drag)
-   zdfiwm_forcing_eORCA1.nc (for internal wave-driven mixing)
-   weights_JRA_eORCA1_bicub.nc (regridding weights for JRA55)
-   weights_JRA_eORCA1_bilin.nc (regridding weights for JRA55)
-   merged_ESACCI_BIOMER4V1R1_CHL_eORCA1.nc (chlorophyll concentration for ocean shortwave pen)
+    domain_cfg.nc (grid definition)
+    shlat2d.nc (coastal/lateral friction)
+    goutorbe_1x1_0360_eORCA1_v2.2x.nc (geothermal heating)
+    eORCA1_runoff_GO6_icb.nc (river runoff and ice-shelf calving)
+    eddy_viscosity_3D.nc (for lateral momentum/tracer mixing scheme)
+    bfr_coef.nc (for ocean bottom drag)
+    zdfiwm_forcing_eORCA1.nc (for internal wave-driven mixing)
+    weights_JRA_eORCA1_bicub.nc (regridding weights for JRA55)
+    weights_JRA_eORCA1_bilin.nc (regridding weights for JRA55)
+    merged_ESACCI_BIOMER4V1R1_CHL_eORCA1.nc (chlorophyll concentration for ocean shortwave pen)
 
 Unforunately these are too big to host on GitHub. I will eventually put these on zenodo, but in the mean time, please email me at william.gregory@ucl.ac.uk and I can share upon request.
 

@@ -90,7 +90,12 @@ cfgdir="/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3"
 nemoexe="/scratch/cimes/wg4031/DAMPEn/NOC_Near_Present_Day/nemo/cfgs/GLOBAL_QCO/BLD/bin/nemo.exe"
 export XIO_HOME="/scratch/cimes/wg4031/DAMPEn/xios"
 
-mkdir -p "$workdir/INPUT/" "$restartdir" "$historydir" "$logdir"
+mkdir -p \
+    "$workdir/INPUT" \
+    "$workdir/OUTPUT" \
+    "$restartdir" \
+    "$historydir" \
+    "$logdir"
 
 # ========================================================
 # BUILD JOB-SPECIFIC XIOS CONFIGURATION
@@ -286,7 +291,7 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
       <file_group
           id="1m_ocean"
           output_freq="1mo"
-          split_freq="1mo"
+          split_freq="1y"
           output_level="10"
           enabled=".TRUE.">
 
@@ -325,7 +330,7 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
       <file_group
           id="1m_ice"
           output_freq="1mo"
-          split_freq="1mo"
+          split_freq="1y"
           output_level="10"
           enabled=".TRUE.">
 
