@@ -56,3 +56,11 @@ Now that we have the forcing data and initial conditions, we can run a spin-up s
 
     cd /scratch/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_spinup
+
+This is a 12-year simulation from 1958-1970. The provides sufficient time for spin-up of sea ice volume. Note that this simulation does not use salinity restoring.
+
+#### Run a reference simulation
+The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+
+    cd /scratch/$USER/DAMPEn/Stellar/OM4/
+    sbatch OM4_1deg_JRA55_reference
