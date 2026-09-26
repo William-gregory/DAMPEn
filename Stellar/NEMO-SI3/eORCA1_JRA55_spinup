@@ -228,12 +228,12 @@ ln -sf \
     "$cfgdir"/field_def_nemo-ice.xml \
     "$cfgdir"/field_def_nemo-oce.xml \
     "$cfgdir"/namelist_ref \
-    "$cfgdir"/namelist_ice_ref \
     "$cfgdir"/time_step_chk \
     .
 
 # Editable copy: modified below
 cp -f "$cfgdir"/namelist_ice_cfg ./namelist_ice_cfg
+cp -f "$cfgdir"/namelist_ice_ref ./namelist_ice_ref
 
 ln -sf "$nemoexe" nemo
 
@@ -904,6 +904,14 @@ else
     edit_var cn_icerst_in "'dummy'" ./namelist_ice_cfg
 
     edit_var nn_it000 "1" ./namelist_cfg
+
+    #Start from zero sea ice
+    edit_var rn_ati_ini_n  "0.0" ./namelist_ice_ref
+    edit_var rn_ati_ini_s  "0.0" ./namelist_ice_ref
+    edit_var rn_hti_ini_n  "0.0" ./namelist_ice_ref
+    edit_var rn_hti_ini_s  "0.0" ./namelist_ice_ref
+    edit_var rn_hts_ini_n  "0.0" ./namelist_ice_ref
+    edit_var rn_hts_ini_s  "0.0" ./namelist_ice_ref
 
     if [ "$START_MTH" -ne "01" ] ; then
         echo "Warning: not starting at the beginning of the year; itend calculation may not result in an end-of-year finish"
