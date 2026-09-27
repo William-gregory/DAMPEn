@@ -131,12 +131,7 @@ fi
 #
 # Generate iodef.xml inline.
 #
-# This pool is intentionally small because the current context_nemo.xml only
-# writes:
-#
-#   - monthly SST
-#   - monthly sea-ice concentration
-#   - monthly sea-ice thickness
+# XIOS services used for monthly ocean and sea-ice diagnostics.
 #
 cat > "$workdir"/iodef.xml << EOFA
 <?xml version="1.0"?>
@@ -313,11 +308,20 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
             name_suffix="_grid_T"
             description="ocean T grid variables">
 
-          <field
-              field_ref="sst_con"
-              name="tos_con"
-              standard_name="sea_surface_temperature"
-          />
+          <!-- State -->
+          <field field_ref="sst_con" name="tos_con"/>
+          <field field_ref="sss_abs" name="sss_abs"/>
+          <field field_ref="ssh"     name="ssh"/>
+
+          <!-- For comparison with SIS2 SNOWFL -->
+          <field field_ref="snowpre" name="snowpre"/>
+
+          <!-- Open-ocean portions of surface fluxes -->
+          <field field_ref="qsr_oce"/>
+          <field field_ref="qlw_oce"/>
+          <field field_ref="qsb_oce"/>
+          <field field_ref="qla_oce"/>
+          <field field_ref="qns_oce"/>
 
         </file>
 
@@ -353,9 +357,102 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
             description="ice variables"
             enabled=".true.">
 
-          <field field_ref="iceconc" name="siconc"/>
-          <field field_ref="icethic" name="sithic"/>
+          <!-- =================================================== -->
+          <!-- Basic sea-ice state                                 -->
+          <!-- =================================================== -->
 
+          <field field_ref="iceconc" name="siconc"/>
+          <field field_ref="icethic" name="sithick"/>
+          <field field_ref="snwvolu" name="sisnthick"/>
+
+          <field field_ref="icemass" name="simass"/>
+          <field field_ref="snwmass" name="sisnmass"/>
+
+          <!-- Useful for checking iceconc * icethic -->
+          <field field_ref="icevolu"/>
+
+          <!-- =================================================== -->
+          <!-- Ice velocity                                        -->
+          <!-- =================================================== -->
+
+          <field field_ref="uice" name="siu"/>
+          <field field_ref="vice" name="siv"/>
+
+          <!-- =================================================== -->
+          <!-- Dynamics / transport                                -->
+          <!-- =================================================== -->
+
+          <field field_ref="icemtrp"/>
+          <field field_ref="snwmtrp"/>
+          <field field_ref="afxdyn"/>
+
+          <!-- Full SI3 dynamic tendencies, useful alongside
+              the pure transport diagnostics above -->
+          <field field_ref="dmidyn"/>
+          <field field_ref="dmsdyn"/>
+
+          <!-- =================================================== -->
+          <!-- Thermodynamic mass / area tendencies                -->
+          <!-- =================================================== -->
+ 
+          <field field_ref="dmithd"/>
+          <field field_ref="afxthd"/>
+
+          <field field_ref="dmiopw"/>
+          <field field_ref="dmibog"/>
+          <field field_ref="dmibom"/>
+          <field field_ref="dmisni"/>
+          <field field_ref="dmisum"/>
+          <field field_ref="dmilam"/>
+          <field field_ref="dmisub"/>
+
+          <field field_ref="dmsspr"/>
+          <field field_ref="dmssub"/>
+          <field field_ref="dmsmel"/>
+          <field field_ref="dmsssi"/>
+
+          <!-- =================================================== -->
+          <!-- Temperatures                                        -->
+          <!-- =================================================== -->
+
+          <field field_ref="icettop"/>
+          <field field_ref="snwtemp"/>
+          <field field_ref="icetemp"/>
+
+          <!-- =================================================== -->
+          <!-- Surface / basal heat fluxes                         -->
+          <!-- =================================================== -->
+
+          <field field_ref="hfxsensib"/>
+          <field field_ref="hfxsum"/>
+          <field field_ref="hfxbom"/>
+
+          <!-- Atmospheric surface-flux components over ice -->
+          <field field_ref="qsr_ice"/>
+          <field field_ref="qlw_ice"/>
+          <field field_ref="qsb_ice"/>
+          <field field_ref="qla_ice"/>
+          <field field_ref="qns_ice"/>
+
+          <!-- =================================================== -->
+          <!-- Salt                                                -->
+          <!-- =================================================== -->
+
+          <field field_ref="sfxice"/>
+
+          <!-- =================================================== -->
+          <!-- Albedo                                              -->
+          <!-- =================================================== -->
+
+          <field field_ref="albedo"/>
+          <field field_ref="icealb"/>
+
+          <!-- =================================================== -->
+          <!-- Atmospheric stress                                  -->
+          <!-- =================================================== -->
+
+          <field field_ref="utau_ai"/>
+          <field field_ref="vtau_ai"/>
         </file>
 
       </file_group>
