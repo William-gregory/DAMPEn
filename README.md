@@ -137,12 +137,13 @@ The first step is to clone the repo
     git clone https://github.com/William-gregory/DAMPEn.git
 
 ### Compiling and Running OM4
+
+#### Compile
 Compiling OM4 is straightfoward and can be done by
 
     cd $DATADIR/DAMPEn/Monsoon/OM4
     chmod 777 compile_OM4.sh
+    sed -i "/william.gregory.ext/$USER/g' *
     ./compile_OM4.sh
 
 Note here that the environment is different to Stellar as on Stellar we compiled the code using Intel compilers, while on Monsoon we use `gnu`. I therefore made a new make template in `Scripts/OM4/monsoon-gnu.mk`. This is all to say that if you run simulations on Stellar and compare them to simulations run on Monsoon, they will not bit-wise reproduce.
-
-#### Compile
