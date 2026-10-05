@@ -94,12 +94,23 @@ There are several input files which are needed to run NEMO-SI3 in eORCA1 configu
     - weights_JRA_eORCA1_bilin.nc (regridding weights for JRA55)
     - merged_ESACCI_BIOMER4V1R1_CHL_eORCA1.nc (chlorophyll concentration for ocean shortwave pen)
 
-Unforunately these are too big to host on GitHub. I will eventually put these on zenodo, but in the mean time, please email me at william.gregory@ucl.ac.uk and I can share upon request.
+Unfortunately these are too big to host on GitHub. I will eventually put these on zenodo, but in the mean time, please email me at william.gregory@ucl.ac.uk and I can share upon request.
 
 For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python scripts which regrids the raw data to the eORCA1 grid.
 
     cd /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
     python create_initial_conditions_eORCA1.py
+
+
+#### Prepare Forcing Data
+We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the runoff and calving files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-grid, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
+
+    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA/
+    python regrid_eORCA1.py
+
+Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, that you should have that file in one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`.
+
+
 
 ## Monsoon
 Much of these steps will be similar to above. However, besides changes to paths, Monsoon uses a PBS scheduler while Stellar was a Slurm scheduler.
