@@ -129,7 +129,7 @@ The reference simulation is effectively just a continuation of the spin-up, but 
 
 
 ## Monsoon
-Much of these steps will be similar to above. However, besides changes to paths, Monsoon uses a PBS scheduler while Stellar was a Slurm scheduler.
+Compiling and running on Monsoon requires some modifications to the Stellar workflow including some manual hacks, because Monsoon's firewall prevents outbound connections to several addresses, including `gitlab.com`.
 
 The first step is to clone the repo
 
@@ -137,5 +137,12 @@ The first step is to clone the repo
     git clone https://github.com/William-gregory/DAMPEn.git
 
 ### Compiling and Running OM4
+Compiling OM4 is straightfoward and can be done by
+
+    cd $DATADIR/DAMPEn/Monsoon/OM4
+    chmod 777 compile_OM4.sh
+    ./compile_OM4.sh
+
+Note here that the environment is different to Stellar as on Stellar we compiled the code using Intel compilers, while on Monsoon we use `gnu`. I therefore made a new make template in `Scripts/OM4/monsoon-gnu.mk`. This is all to say that if you run simulations on Stellar and compare them to simulations run on Monsoon, they will not bit-wise reproduce.
 
 #### Compile

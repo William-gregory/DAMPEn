@@ -1,0 +1,546 @@
+#!/bin/bash
+
+cd /data/users/william.gregory.ext/DAMPEn
+
+if [ ! -d "NOC_Near_Present_Day" ]; then
+    git clone https://github.com/William-gregory/NOC_Near_Present_Day.git
+    mv MEDUSA_git NOC_Near_Present_Day/. #MEDUSA_git has to be downloaded locally and copied to Monsoon
+fi
+
+
+### BEGIN BUILD XIOS on HPC ###
+if [ ! -d "xios" ]; then
+    git clone https://gitlab.in2p3.fr/ipsl/projets/xios-projects/xios.git
+
+    cd xios/arch
+
+    cat > arch-MONSOON_GNU.path << 'EOFA'
+    NETCDF_INCDIR="-I${NETCDF_DIR}/include"
+    NETCDF_LIBDIR="-L${NETCDF_DIR}/lib64"
+    NETCDF_LIB="-lnetcdff -lnetcdf"
+
+    HDF5_INCDIR="-I${HDF5_DIR}/include"
+    HDF5_LIBDIR="-L${HDF5_DIR}/lib64"
+    HDF5_LIB="-lhdf5_hl -lhdf5 -lz"
+
+    MPI_INCDIR=""
+    MPI_LIBDIR=""
+    MPI_LIB=""
+
+    OASIS_INCDIR=""
+    OASIS_LIBDIR=""
+    OASIS_LIB=""
+EOFA
+
+    cat > arch-MONSOON_GNU.fcm << 'EOFA'
+    %CCOMPILER      CC
+    %FCOMPILER      ftn
+    %LINKER         ftn
+
+    %BASE_CFLAGS    -w -D__XIOS_EXCEPTION
+    %PROD_CFLAGS    -O3 -DBOOST_DISABLE_ASSERTS
+    %DEV_CFLAGS     -g -O2
+    %DEBUG_CFLAGS   -DBZ_DEBUG -g -O0 -fno-inline
+
+    %BASE_FFLAGS    -D__NONE__ -ffree-line-length-none -fallow-argument-mismatch
+    %PROD_FFLAGS    -O3
+    %DEV_FFLAGS     -g -O2 -fbacktrace
+    %DEBUG_FFLAGS   -g -O0 -fbacktrace -fcheck=all
+
+    %BASE_INC       -D__NONE__ 
+    %BASE_LD        -lstdc++ -lz
+
+    %CPP            cpp
+    %FPP            cpp -P
+    %MAKE           make
+EOFA
+
+    cat > arch-MONSOON_GNU.env << 'EOFA'
+    #!/bin/bash
+
+    # Load this environment before invoking make_xios on Monsoon.
+    module load PrgEnv-gnu
+    module unload cray-netcdf cray-hdf5
+    module load cray-hdf5-parallel cray-netcdf-hdf5parallel
+    module load cray-python
+    export LD_LIBRARY_PATH="${CRAY_LD_LIBRARY_PATH:-}:${LD_LIBRARY_PATH:-}"
+EOFA
+
+    cd ..
+
+    ./make_xios --arch MONSOON_GNU --cmake --netcdf_lib netcdf4_par --job 4 --full
+    ### END BUILD XIOS ON HPC ###
+fi
+
+### BEGIN COMPILE NEMO ON HPC ###
+cd /data/users/william.gregory.ext/DAMPEn/NOC_Near_Present_Day
+if [ ! -d "nemo" ]; then
+    cd /data/users/william.gregory.ext/DAMPEn/NOC_Near_Present_Day/arch/NOC/
+
+    cat > arch-Monsoon-gnu-xios3.fcm << 'EOFA'
+    %NCDF_HOME           $NETCDF_HOME
+    %HDF5_HOME           $HDF5_HOME
+    %XIOS_HOME           $XIOS_HOME
+
+    %NCDF_INC            -I%NCDF_HOME/include -I%HDF5_HOME/include
+    %NCDF_LIB            -L%NCDF_HOME/lib -lnetcdff -lnetcdf \
+                        -L%HDF5_HOME/lib -lhdf5_hl -lhdf5 -lz
+
+    %XIOS_INC            -I%XIOS_HOME/inc
+    %XIOS_LIB            -L%XIOS_HOME/lib -lxios -lstdc++
+
+    %OASIS_LIB
+    %OASIS_INC
+
+    %CPP                 cpp
+    %FC                  ftn -c -cpp -Dkey_xios3
+    %FCFLAGS             -fdefault-real-8 -fdefault-double-8 -O3 -fcray-pointer -ffree-line-length-none -fallow-argument-mismatch -g -fbacktrace
+    %FFLAGS              %FCFLAGS
+    %LD                  ftn
+    %LDFLAGS
+    %FPPFLAGS            -P -traditional
+    %AR                  ar
+    %ARFLAGS             rs
+    %MK                  make
+
+    %USER_INC            %XIOS_INC %OASIS_INC %NCDF_INC
+    %USER_LIB            %XIOS_LIB %OASIS_LIB %NCDF_LIB
+
+    %CC                  cc
+    %CFLAGS              -O0
+EOFA
+
+    cd /data/users/william.gregory.ext/DAMPEn/NOC_Near_Present_Day/scripts/
+
+    cat > compile_nemo_Monsoon << 'EOFA'
+    #!/bin/bash
+
+    set -euo pipefail
+
+    # Set environment
+    module load PrgEnv-gnu
+    module unload cray-netcdf cray-hdf5
+    module load cray-hdf5-parallel cray-netcdf-hdf5parallel
+    module load cray-python
+    export LD_LIBRARY_PATH="${CRAY_LD_LIBRARY_PATH:-}:${LD_LIBRARY_PATH:-}"
+
+    export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+    export NETCDF_HOME="${NETCDF_HOME:-${NETCDF_DIR}}"
+    export HDF5_HOME="${HDF5_HOME:-${HDF5_DIR}}"
+    if [[ -z "${XIOS_HOME:-}" ]]; then
+        if [[ -d "${PWD}/../xios" ]]; then
+            export XIOS_HOME="${PWD}/../xios"
+        else
+            export XIOS_HOME="${PWD}/../../xios"
+        fi
+    fi
+
+    module list
+    printf 'NETCDF_HOME=%s\nHDF5_HOME=%s\nXIOS_HOME=%s\n' \
+        "$NETCDF_HOME" "$HDF5_HOME" "$XIOS_HOME"
+
+    # Compile all configurations listed in cfgs/work_cfgs.txt.
+    while read -r LINE; do
+        CFG=${LINE%% *}
+        ./makenemo -m Monsoon-gnu-xios3 -j "${NEMO_JOBS:-4}" -r "$CFG"
+    done < cfgs/work_cfgs.txt
+EOFA
+
+    chmod 777 compile_nemo_Monsoon
+
+    cat > compile_tools_Monsoon << 'EOFA'
+    #!/bin/bash
+
+    set -euo pipefail
+
+    # Set environment
+    module load PrgEnv-gnu
+    module unload cray-netcdf cray-hdf5
+    module load cray-hdf5-parallel cray-netcdf-hdf5parallel
+    module load cray-python
+    export LD_LIBRARY_PATH="${CRAY_LD_LIBRARY_PATH:-}:${LD_LIBRARY_PATH:-}"
+    
+
+    export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+    export NETCDF_HOME="${NETCDF_HOME:-${NETCDF_DIR}}"
+    export HDF5_HOME="${HDF5_HOME:-${HDF5_DIR}}"
+    if [[ -z "${XIOS_HOME:-}" ]]; then
+        if [[ -d "${PWD}/../xios" ]]; then
+            export XIOS_HOME="${PWD}/../xios"
+        else
+            export XIOS_HOME="${PWD}/../../xios"
+        fi
+    fi
+
+    module list
+    printf 'NETCDF_HOME=%s\nHDF5_HOME=%s\nXIOS_HOME=%s\n' \
+        "$NETCDF_HOME" "$HDF5_HOME" "$XIOS_HOME"
+
+    for TOOL in DOMAINcfg REBUILD_NEMO WEIGHTS; do
+        ./maketools -m Monsoon-gnu-xios3 -j "${NEMO_JOBS:-4}" -n "$TOOL"
+    done
+EOFA
+
+    chmod 777 compile_tools_Monsoon
+
+    cd python
+
+    cat > mkslurm_NPD_Monsoon << 'EOFA'
+    """Generate a PBS run script for NPD simulations on Monsoon."""
+
+import argparse
+import math
+import os
+
+
+def main(args):
+    nodes = max(1, math.ceil((args.S + args.C) / args.m))
+    project = f"#PBS -P {args.a}\n" if args.a else ""
+    queue = f"#PBS -q {args.q}\n" if args.q else ""
+    command = "mkslurm_NPD " + " ".join(
+        f"{'-' if len(name) == 1 else '--'}{name.replace('_', '-')} {value}"
+        for name, value in vars(args).items()
+    )
+
+    script = f"""\
+#!/bin/bash
+#PBS -N {args.j}
+#PBS -l walltime={args.t}
+{queue}{project}#PBS -l select={nodes}:ncpus={args.N}:mpiprocs={args.m}
+#PBS -j oe
+# Created by: {command}
+
+# PBS starts jobs in $HOME, not the submission directory
+cd "$PBS_O_WORKDIR"
+
+# ========================================================
+# PARAMETERS TO SET
+FREQRST=CHANGEME
+LENGTH=CHANGEME
+IT000=CHANGEME
+SCRIPTNAME=CHANGEME
+# ========================================================
+
+get_var () {{
+    VARNAME=$1
+    NAMNAME=$2
+    VAR=$(grep "^\\s*${{VARNAME}}\\s*=.*" "$NAMNAME" | sed "s/[', ]//g")
+    VAR=${{VAR%%!*}}
+    VAR=${{VAR#*=}}
+    echo "$VAR"
+}}
+
+edit_var () {{
+    VARNAME=$1
+    VAR=$2
+    NAMNAMES=${{*:3}}
+    CMD=$(echo sed -i "\\"s|^\\s*${{VARNAME}}\\s*=.*|\\t${{VARNAME}} = ${{VAR}},|g\\"" "$NAMNAMES")
+    eval "$CMD"
+}}
+
+get_timestep () {{
+    TIMENAME=$1
+    TIMESTEP=$(grep -Eo '[0-9\\.]+' "$TIMENAME")
+    echo "$TIMESTEP"
+}}
+
+if [ "$FREQRST" -lt 0 ]; then FREQRST=$(( FREQRST * -24 )); fi
+if [ "$LENGTH" -lt 0 ]; then LENGTH=$(( LENGTH * -24 )); fi
+
+if [ "$IT000" -eq 0 ]; then
+    RESUBMIT=true
+    if test -f time.step; then IT000=$(get_timestep time.step); fi
+    IT000=$(( IT000 + 1 ))
+else
+    RESUBMIT=false
+fi
+
+DT=$(get_var rn_dt namelist_cfg)
+DT=${{DT%.*}}
+
+if [ "$IT000" -gt 1 ]; then
+    edit_var ln_rstart ".true." ./namelist_cfg
+    edit_var ln_tsd_init ".false." ./namelist_cfg
+    TSTEP=$(( IT000 - 1 ))
+    edit_var nn_it000 "$(( TSTEP + 1 ))" ./namelist_cfg
+    EXP=$(get_var cn_exp ./namelist_cfg)
+    OCERST_IN=${{EXP}}_$(printf "%08d" "$TSTEP")_restart
+    edit_var cn_ocerst_in "'${{OCERST_IN}}'" ./namelist_cfg
+    edit_var cn_icerst_in "'${{OCERST_IN}}_ice'" ./namelist_ice_cfg
+else
+    edit_var ln_rstart ".false." ./namelist_cfg
+    edit_var ln_tsd_init ".true." ./namelist_cfg
+    edit_var cn_ocerst_in "'dummy'" ./namelist_cfg
+    edit_var cn_icerst_in "'dummy'" ./namelist_ice_cfg
+    edit_var nn_it000 "1" ./namelist_cfg
+fi
+
+IT000=$(get_var nn_it000 ./namelist_cfg)
+DT=$(get_var rn_dt ./namelist_cfg)
+DT=${{DT%.*}}
+ITEND=$(( IT000 - 1 + FREQRST * 60 * 60 / DT ))
+FINAL=$(( LENGTH * 60 * 60 / DT ))
+if [ "$ITEND" -ge "$FINAL" ]; then ITEND=$FINAL; fi
+edit_var nn_itend "$ITEND" ./namelist_cfg
+
+if [ "$ITEND" -lt "$FINAL" ] && [ "$RESUBMIT" = true ]; then
+    qsub -W depend=afterok:"$PBS_JOBID" "$SCRIPTNAME"
+fi
+
+mkdir -p RESTARTS OUTPUT
+
+module load PrgEnv-gnu
+module unload cray-netcdf cray-hdf5
+module load cray-hdf5-parallel cray-netcdf-hdf5parallel
+module load cray-python
+export LD_LIBRARY_PATH="${{CRAY_LD_LIBRARY_PATH:-}}:${{LD_LIBRARY_PATH:-}}"
+export OMP_NUM_THREADS=1
+ulimit -s unlimited
+
+# PBS does not pass the submission environment through, so set this explicitly
+XIOS_HOME={args.x}
+if [ -z "$XIOS_HOME" ] || [ ! -x "$XIOS_HOME/bin/xios_server.exe" ]; then
+    echo "ERROR: XIOS_HOME ($XIOS_HOME) does not contain bin/xios_server.exe" >&2
+    exit 1
+fi
+ln -fs "${{XIOS_HOME}}/bin/xios_server.exe" xios_server.exe
+ln -fs ../BLD/bin/nemo.exe nemo
+
+mpiexec --ppn {args.m} --cpu-bind core \\
+    -n {args.S} ./xios_server.exe : \\
+    -n {args.C} ./nemo
+
+JOBID=${{PBS_JOBID%%.*}}
+mkdir -p LOGS/"$JOBID"
+mv {{*.dat,*output*,*.stat*,communication_report.txt}} LOGS/"$JOBID" 2>/dev/null || true
+
+for NAMELIST in *namelist_cfg; do
+    OUTNAME=${{NAMELIST//namelist_cfg/ocean.output}}
+    OUTNAME=LOGS/"$JOBID"/"$OUTNAME"
+    if [ ! -f "$OUTNAME" ]; then
+        echo "E R R O R : $OUTNAME is missing."
+        exit 1
+    fi
+    if [ "$(grep "E R R O R" "$OUTNAME" | wc -l)" -gt 0 ]; then
+        echo "E R R O R : errors found in $OUTNAME"
+        exit 1
+    fi
+    TIMENAME=${{NAMELIST//namelist_cfg/time.step}}
+    if [ ! -f "$TIMENAME" ]; then
+        echo "E R R O R : $TIMENAME is missing."
+        exit 1
+    fi
+    EXPECTED=$(get_var nn_itend "$NAMELIST")
+    ACTUAL=$(get_timestep "$TIMENAME")
+    if [ "$ACTUAL" -lt "$EXPECTED" ]; then
+        echo "E R R O R : $TIMENAME is $ACTUAL (expecting $EXPECTED)"
+        exit 1
+    fi
+done
+"""
+    print(script)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        prog="mkslurm_NPD",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        description="Generate an NPD PBS run script for Monsoon.",
+    )
+    parser.add_argument("-S", help="number of XIOS servers", type=int, default=1)
+    parser.add_argument("-m", help="MPI processes per node", type=int, default=128)
+    parser.add_argument("-C", help="number of NEMO processes", type=int, default=8)
+    parser.add_argument("-N", help="cores per node", type=int, default=128)
+    parser.add_argument("-t", help="walltime", default="00:10:00")
+    parser.add_argument("-a", help="PBS project (-P)", default="")
+    parser.add_argument("-q", help="PBS queue (-q)", default="")
+    parser.add_argument("-j", help="job name", default="nemo_test")
+    parser.add_argument("-x", help="XIOS installation directory",
+                        default=os.environ.get("XIOS_HOME", ""))
+    main(parser.parse_args())
+EOFA
+
+    chmod 777 mkslurm_NPD_Monsoon
+
+    cd ..
+
+    cat > setup << 'main_setup_EOFA'
+    #!/bin/bash
+
+    WD=$PWD
+
+    SYSTEM=Monsoon
+
+    BRANCH=branch_4.2
+    #COMMIT=b1b3d9e142670c8358f240a8eeb13979600d8039
+    TAG=4.2.2
+
+    MEDUSA_Br=16-medusa-nemo4-2-1-3
+    MEDDIR=${WD}/MEDUSA_git
+    NEMODIR=${WD}/nemo
+    USE_EXISTING_NEMO=0
+    STOP=0
+
+    # Handle arguments
+    usage() { echo "Usage: $0 [-b branch] [-c commit | -t tag] [-d directory] [-s system] [-u use_existing_nemo] [-x stop_after_download]" 1>&2; exit 1; }
+    while getopts ":b:c:t:d:s:u:x" o; do
+        case "${o}" in
+            b)
+                BRANCH=${OPTARG}
+                ;;
+            c)
+                COMMIT=${OPTARG}
+                ;;
+            t)
+                TAG=${OPTARG}
+                ;;
+            d)
+                NEMODIR=$(realpath "${OPTARG}")
+                ;;
+            s)
+                SYSTEM=${OPTARG}
+                ;;
+            u)
+                USE_EXISTING_NEMO=1
+                ;;
+            x)
+                STOP=1
+                ;;
+            *)
+                usage
+                ;;
+        esac
+    done
+    shift $((OPTIND-1))
+
+    # Check only one of "-c" or "-t" is specified
+    if [ -n "${COMMIT}" ] && [ -n "${TAG}" ]; then
+        echo "Specify only one of "-c" or "-t"."
+        exit
+    fi
+
+    # Check system is supported and ensure 'correct' case of $SYSTEM
+    if [[ "$SYSTEM" =~ ^([sS][tT][eE][lL][lL][aA][rR])$ ]]; then
+        SYSTEM=Stellar
+        elif [[ "$SYSTEM" =~ ^([mM][oO][nN][sS][oO][oO][nN])$ ]]; then
+        SYSTEM=Monsoon
+        elif [[ "$SYSTEM" =~ ^([aA][nN][eE][mM][oO][nN][eE])$ ]]; then
+        SYSTEM=Anemone
+        elif [[ "$SYSTEM" =~ ^([aA][rR][cC][hH][eE][rR][2])$ ]]; then
+        SYSTEM=Archer2
+        else
+        echo "System not recognised. Options are: Anemone, Archer2, Monsoon, Stellar"
+        exit
+    fi
+
+
+
+    if [[ "$USE_EXISTING_NEMO" == 0 ]]; then
+    # Download NEMO
+    echo "Downloading NEMO"
+
+    # Checking out from NEMO GitLab
+    git clone https://forge.nemo-ocean.eu/nemo/nemo.git -b "$BRANCH" "$NEMODIR" || exit
+
+    if [ -n "${COMMIT}" ]; then
+        cd "$NEMODIR" || exit
+        git reset --hard "$COMMIT" || exit
+        cd "$WD" || exit
+    fi
+
+    if [ -n "${TAG}" ]; then
+        cd "$NEMODIR" || exit
+        git reset --hard "$TAG" || exit
+        cd "$WD" || exit
+    fi
+
+    else
+    if [ -d "${NEMODIR}" ]; then
+    cd "$NEMODIR" || exit
+    echo "Using existing clone of nemo"
+    else
+    echo "Request to use non-existent clone of nemo"
+    exit
+    fi
+    fi
+
+    if [[ "$STOP" == 1 ]]; then
+        exit
+    fi
+
+    # Download MEDUSA
+    echo "Downloading MEDUSA"
+
+    # Checking out from MEDUSA gitlab
+    if [ ! -d ${MEDDIR} ]; then
+        git clone https://gitlab.com/nocacuk/OCM/medusa.git -b ${MEDUSA_Br} ${MEDDIR} || exit 
+    fi
+
+    ##########################################
+    # put MEDUSA files at the right place :
+    ##########################################
+    cd ${WD}
+    ./scripts/add_msa_to_NPD_nemo
+
+
+
+    ###########################################
+    # SYSTEM
+    ###########################################
+    # System specific options
+
+    cd ${WD}
+
+    echo "Setting up configuration and scripts for ${SYSTEM}"
+
+    echo $PWD
+
+    ln -sfT compile_nemo_${SYSTEM} scripts/compile_nemo
+    ln -sfT compile_tools_${SYSTEM} scripts/compile_tools
+    ln -sfT mkslurm_NPD_${SYSTEM} scripts/python/mkslurm_NPD
+
+    ln -sfT INPUT_eORCA1_${SYSTEM} data/INPUT_eORCA1
+    ln -sfT INPUT_eORCA025_${SYSTEM} data/INPUT_eORCA025
+    ln -sfT INPUT_eORCA12_${SYSTEM} data/INPUT_eORCA12
+
+
+    # Copy
+    if [[ "$USE_EXISTING_NEMO" == 0 ]]; then
+    echo "Copying customized files into ${NEMODIR}"
+    CP_ARG="-r"
+    else
+    echo "Updating customized files in ${NEMODIR}"
+    CP_ARG="-ru"
+    fi
+
+    cp "$CP_ARG" "${WD}"/{arch,cfgs,data,ext,scripts,tools} "$NEMODIR"/. || exit
+
+    cp "$CP_ARG" "${WD}"/scripts/TIDY "$NEMODIR"/cfgs/GLOBAL_QCO/eORCA1/.
+    cp "$CP_ARG" "${WD}"/scripts/TIDY "$NEMODIR"/cfgs/GLOBAL_QCO/eORCA025/.
+    cp "$CP_ARG" "${WD}"/scripts/TIDY "$NEMODIR"/cfgs/GLOBAL_QCO/eORCA12/.
+
+    ###########################################
+    # TOOLS
+    ###########################################
+    # Compile tools
+    #echo "Compiling tools"
+    #cd "$NEMODIR"/tools || exit
+    #../scripts/compile_tools || exit
+
+    ###########################################
+    # CONFIGURATIONS
+    ###########################################
+
+    # Add and compile cfgs
+    echo "Compiling NEMO"
+    cd "$NEMODIR" || exit
+    ../scripts/compile_nemo || exit
+
+    cd "$WD" || exit
+main_setup_EOFA
+
+    cd ..
+    ./setup -s Monsoon
+    ### END COMPILE NEMO ON HPC ###
+fi
+
