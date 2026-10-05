@@ -4,9 +4,11 @@ This is the main repo for the Marie Skłodowska-Curie Actions (MSCA)-funded [DAM
 
 This PE framework is being developed and tested across two 1-degree horizontal resolution global ocean-sea-ice models, MOM6-SIS2 (OM4) and NEMO-SI3 (eORCA1).
 
+## Stellar
+
 The first step is to clone the repo
 
-    cd /scratch/$USER
+    cd /scratch/cimes/$USER
     git clone https://github.com/William-gregory/DAMPEn.git
 
 ### Compiling and Running OM4
@@ -16,14 +18,14 @@ The compile script `Stellar/OM4/compile_OM4.sh` clones the MOM6-SIS2 source code
 
 Once you have figured out the correct environment, you can simply execute:
 
-    cd /scratch/$USER/DAMPEn/Stellar/OM4
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4
     chmod 777 compile_OM4.sh
     ./compile_OM4.sh
 
 #### Prepare Forcing Data
 Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
 
-    cd /scratch/$USER/DAMPEn/
+    cd /scratch/cimes/$USER/DAMPEn/
     python FORCING/JRA/download_JRA55do.py \
         --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
         --start-year 1958 \
@@ -34,7 +36,7 @@ This may take some time to download. Ensure the `output` directory is somewhere 
 
 To execute the padding script, simply do:
 
-    cd /scratch/$USER/DAMPEn/FORCING/JRA/
+    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA/
     chmod 777 pad.sh
     ./pad.sh
 
@@ -43,7 +45,7 @@ Note that `FORCING/JRA/pad.sh` also regrids the `friver` and `licalvf` data usin
 #### Prepare Initial Conditions
 The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. To download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
 
-    cd /scratch/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
+    cd /scratch/cimes/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
     chmod 777 download_WOA.sh
     ./download_WOA.sh
 
@@ -54,7 +56,7 @@ Here we download the `decav71A0` WOA temperature and salinity data, which is a s
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
 
-    cd /scratch/$USER/DAMPEn/Stellar/OM4/
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_spinup
 
 This is a 12-year simulation from 1958-1970. The provides sufficient time for spin-up of sea ice volume. Note that this simulation does not use salinity restoring.
@@ -62,7 +64,7 @@ This is a 12-year simulation from 1958-1970. The provides sufficient time for sp
 #### Run a reference simulation
 The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
 
-    cd /scratch/$USER/DAMPEn/Stellar/OM4/
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_reference
 
 ### Compiling and Running NEMO-SI3
@@ -70,7 +72,7 @@ The reference simulation is effectively just a continuation of the spin-up, but 
 #### Compile
 The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) repo, which itself clones version 4.2 of NEMO. The compile script also builds a series of environment files specific to Stellar. These will need changing depending on the HPC.
 
-    cd /scratch/$USER/DAMPEn/Stellar/NEMO-SI3/
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
     chmod 777 compile_NPD.sh
     ./compile_NPD.sh
 
@@ -92,5 +94,17 @@ Unforunately these are too big to host on GitHub. I will eventually put these on
 
 For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python scripts which regrids the raw data to the eORCA1 grid.
 
-    cd /scratch/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
+    cd /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
     python create_initial_conditions_eORCA1.py
+
+## Monsoon
+Much of these steps will be similar to above. However, besides changes to paths, Monsoon uses a PBS scheduler while Stellar was a Slurm scheduler.
+
+The first step is to clone the repo
+
+    cd $DATADIR
+    git clone https://github.com/William-gregory/DAMPEn.git
+
+### Compiling and Running OM4
+
+#### Compile
