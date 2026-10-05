@@ -23,6 +23,18 @@ Once you have figured out the correct environment, you can simply execute:
     sed -i "s/wg4031/$USER/g" *
     ./compile_OM4.sh
 
+#### Prepare Initial Conditions
+The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. To download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
+
+    cd /scratch/cimes/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
+    chmod 777 download_WOA.sh
+    sed -i "s/wg4031/$USER/g" *
+    ./download_WOA.sh
+
+    python create_initial_conditions_MOM6.py
+
+Here we download the `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The python script is borrowed from the National Oceanography Centre (NOC) [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) (described below). This script combines all WOA data, converts to TEOS-10 and then conservatively remaps to the MOM6 1-degree ocean grid (horizontal and vertical).
+
 #### Prepare Forcing Data
 Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
 
@@ -43,18 +55,6 @@ To execute the padding script, simply do:
     ./pad.sh
 
 Note that `FORCING/JRA/pad.sh` also regrids the `friver` and `licalvf` data using the `runoff-regrid` package from [FRE-NCtools](https://github.com/NOAA-GFDL/MOM6-examples). This does a conservative mapping from the JRA 0.25 grid, to the OM4 1deg grid.
-
-#### Prepare Initial Conditions
-The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. To download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
-
-    cd /scratch/cimes/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
-    chmod 777 download_WOA.sh
-    sed -i "s/wg4031/$USER/g" *
-    ./download_WOA.sh
-
-    python create_initial_conditions_MOM6.py
-
-Here we download the `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The python script is borrowed from the National Oceanography Centre (NOC) [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) (described below). This script combines all WOA data, converts to TEOS-10 and then conservatively remaps to the MOM6 1-degree ocean grid (horizontal and vertical).
 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
@@ -103,13 +103,26 @@ For the initial conditions, I make use of the same `decav71A0` WOA temperature a
 
 
 #### Prepare Forcing Data
-We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the runoff and calving files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-grid, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
+We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
 
     cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA/
     python regrid_eORCA1.py
 
-Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, that you should have that file in one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`.
+Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`.
 
+#### Run a spin-up simulation
+Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
+
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
+    sbatch eORCA1_JRA55_spinup
+
+This is a 12-year simulation from 1958-1970. This is designed to be as consistent to the OM4 spinup as possible, using the same forcing and the same WOA initial conditions. The sea ice initial conditions in both is from a cold-start (zero sea ice).
+
+#### Run a reference simulation
+The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
+    sbatch eORCA1_JRA55_reference
 
 
 ## Monsoon
