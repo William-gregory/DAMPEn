@@ -143,7 +143,18 @@ Compiling OM4 is straightfoward and can be done by
 
     cd $DATADIR/DAMPEn/Monsoon/OM4
     chmod 777 compile_OM4.sh
-    sed -i "/william.gregory.ext/$USER/g' *
+    sed -i "/william.gregory.ext/$USER/g" *
     ./compile_OM4.sh
 
 Note here that the environment is different to Stellar as on Stellar we compiled the code using Intel compilers, while on Monsoon we use `gnu`. I therefore made a new make template in `Scripts/OM4/monsoon-gnu.mk`. This is all to say that if you run simulations on Stellar and compare them to simulations run on Monsoon, they will not bit-wise reproduce.
+
+#### Prepare Initial Conditions
+Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
+
+    cd $DATADIR/DAMPEn/INITAL_CONDITIONS/WOA/
+    chmod 777 download_WOA.sh
+    sed -i "s/william.gregory.ext/$USER/g" *
+    ./download_WOA.sh
+
+    module load cray-python
+    python create_initial_conditions_MOM6.py
