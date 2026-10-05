@@ -20,13 +20,13 @@ Once you have figured out the correct environment, you can simply execute:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4
     chmod 777 compile_OM4.sh
-    sed -i "s/wg4031/$USER/g" *
+    sed -i "s/wg4031/$USER/g" */*
     ./compile_OM4.sh
 
 #### Prepare Initial Conditions
 The input data files, including coordinate information, `MOM_input` and `SIS_input` files are all saved in `Input_Data/OM4`. To download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
 
-    cd /scratch/cimes/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
+    cd /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA/
     chmod 777 download_WOA.sh
     sed -i "s/wg4031/$USER/g" *
     ./download_WOA.sh
@@ -50,7 +50,7 @@ This may take some time to download. Ensure the `output` directory is somewhere 
 
 To execute the padding script, simply do:
 
-    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/preprocessing
     chmod 777 pad_JRA.sh
     ./pad_JRA.sh
 
@@ -59,7 +59,7 @@ Note that `pad_JRA.sh` also regrids the `friver` and `licalvf` data using the `r
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
 
-    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/simulations
     sbatch OM4_1deg_JRA55_spinup
 
 This is a 12-year simulation from 1958-1970. This provides sufficient time for spin-up of sea ice volume. Note that this simulation does not use salinity restoring.
@@ -67,7 +67,7 @@ This is a 12-year simulation from 1958-1970. This provides sufficient time for s
 #### Run a reference simulation
 The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initialized from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
 
-    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/simulations
     sbatch OM4_1deg_JRA55_reference
 
 ### Compiling and Running NEMO-SI3
@@ -77,7 +77,7 @@ The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Re
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
     chmod 777 compile_NPD.sh
-    sed -i "s/wg4031/$USER/g" *
+    sed -i "s/wg4031/$USER/g" */*
     ./compile_NPD.sh
 
 #### Prepare Initial Conditions
@@ -116,7 +116,7 @@ Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
 
-    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/simulations
     sbatch eORCA1_JRA55_spinup
 
 This is a 12-year simulation from 1958-1970. This is designed to be as consistent to the OM4 spinup as possible, using the same forcing and the same WOA initial conditions. The sea ice initial conditions in both are from a cold-start (zero sea ice).
@@ -124,7 +124,7 @@ This is a 12-year simulation from 1958-1970. This is designed to be as consisten
 #### Run a reference simulation
 The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
 
-    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/simulations
     sbatch eORCA1_JRA55_reference
 
 
@@ -143,7 +143,7 @@ Compiling OM4 is straightfoward and can be done by
 
     cd $DATADIR/DAMPEn/Monsoon/OM4
     chmod 777 compile_OM4.sh
-    sed -i "/william.gregory.ext/$USER/g" *
+    sed -i "/william.gregory.ext/$USER/g" */*
     ./compile_OM4.sh
 
 Note here that the environment is different to Stellar as on Stellar we compiled the code using Intel compilers, while on Monsoon we use `gnu`. I therefore made a new make template in `Scripts/OM4/monsoon-gnu.mk`. This is all to say that if you run simulations on Stellar and compare them to simulations run on Monsoon, they will not bit-wise reproduce.
@@ -162,7 +162,7 @@ Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial
     
     ## after conda init you need to add `export NETRC=~/.netrc_conda` to ~/.bashrc and then 
     ## relaunch your terminal. Then create the conda environment:
-    conda env create -f $DATADIR/DAMPEn/INITAL_CONDITIONS/WOA/conda_env.yaml 
+    conda env create -f $DATADIR/DAMPEn/INITIAL_CONDITIONS/WOA/conda_env.yaml 
     conda activate dampen
 
     python create_initial_conditions_MOM6.py
