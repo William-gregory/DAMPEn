@@ -43,7 +43,7 @@ Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis
     python download_JRA55do.py \
         --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
         --start-year 1958 \
-        --end-year 2023 \
+        --end-year 2024 \
         --output raw
 
 This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` will therefore pad this file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. For 1958, because we have no 1957 file to get the last time sample, the script copies 1958-01-01T00:00:00 and gives it a time index of 1957-12-31T21:00:00 (hence the first two samples of the 1958 file are identical). The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
@@ -54,7 +54,7 @@ To execute the padding script, simply do:
     chmod 777 pad_JRA.sh
     ./pad_JRA.sh
 
-Note that `FORCING/JRA/pad.sh` also regrids the `friver` and `licalvf` data using the `runoff-regrid` package from [FRE-NCtools](https://github.com/NOAA-GFDL/MOM6-examples). This does a conservative mapping from the JRA 0.25 grid, to the OM4 1deg grid.
+Note that `pad_JRA.sh` also regrids the `friver` and `licalvf` data using the `runoff-regrid` package from [FRE-NCtools](https://github.com/NOAA-GFDL/MOM6-examples). This does a conservative mapping from the JRA 0.25 grid, to the OM4 1deg grid.
 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
@@ -62,10 +62,10 @@ Now that we have the forcing data and initial conditions, we can run a spin-up s
     cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_spinup
 
-This is a 12-year simulation from 1958-1970. The provides sufficient time for spin-up of sea ice volume. Note that this simulation does not use salinity restoring.
+This is a 12-year simulation from 1958-1970. This provides sufficient time for spin-up of sea ice volume. Note that this simulation does not use salinity restoring.
 
 #### Run a reference simulation
-The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initialized from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4/
     sbatch OM4_1deg_JRA55_reference
@@ -96,7 +96,7 @@ There are several input files which are needed to run NEMO-SI3 in eORCA1 configu
 
 Unfortunately these are too big to host on GitHub. I will eventually put these on zenodo, but in the mean time, please email me at william.gregory@ucl.ac.uk and I can share upon request.
 
-For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python scripts which regrids the raw data to the eORCA1 grid.
+For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python script which regrids the raw data to the eORCA1 grid.
 
     cd /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
     python create_initial_conditions_eORCA1.py
@@ -119,7 +119,7 @@ Now that we have the forcing data and initial conditions, we can run a spin-up s
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3
     sbatch eORCA1_JRA55_spinup
 
-This is a 12-year simulation from 1958-1970. This is designed to be as consistent to the OM4 spinup as possible, using the same forcing and the same WOA initial conditions. The sea ice initial conditions in both is from a cold-start (zero sea ice).
+This is a 12-year simulation from 1958-1970. This is designed to be as consistent to the OM4 spinup as possible, using the same forcing and the same WOA initial conditions. The sea ice initial conditions in both are from a cold-start (zero sea ice).
 
 #### Run a reference simulation
 The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
