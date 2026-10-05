@@ -108,7 +108,10 @@ We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if
     cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA
     python regrid_eORCA1.py
 
-Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`.
+Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`. Finally, we also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
+
+    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA
+    python make_socoeff_eORCA1.py
 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
