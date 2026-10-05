@@ -151,10 +151,18 @@ Note here that the environment is different to Stellar as on Stellar we compiled
 #### Prepare Initial Conditions
 Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial conditions you just need to execute the following:
 
-    cd $DATADIR/DAMPEn/INITAL_CONDITIONS/WOA/
+    cd $DATADIR/DAMPEn/INITIAL_CONDITIONS/WOA/
     chmod 777 download_WOA.sh
     sed -i "s/william.gregory.ext/$USER/g" *
     ./download_WOA.sh
 
-    module load cray-python
+    # Need to create a new conda environment
+    module load conda
+    conda init
+    
+    ## after conda init you need to add `export NETRC=~/.netrc_conda` to ~/.bashrc and then 
+    ## relaunch your terminal. Then create the conda environment:
+    conda env create -f $DATADIR/DAMPEn/INITAL_CONDITIONS/WOA/conda_env.yaml 
+    conda activate dampen
+
     python create_initial_conditions_MOM6.py

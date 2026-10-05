@@ -1,8 +1,8 @@
 """
-create_initial_conditions.py
+create_initial_conditions_MOM6.py
 
-Workflow for generating initial conditions for NEMO ocean general
-circulation models by flood filling and interpolating the temperature
+Workflow for generating initial conditions for the MOM6 ocean general
+circulation model by flood filling and interpolating the temperature
 and salinity fields provided by World Ocean Atlas climate norms.
 
 == Steps are as follows ==
@@ -11,9 +11,9 @@ and salinity fields provided by World Ocean Atlas climate norms.
 2. Compute or read flood fill indexes for NaN WOA23 land grid cells.
 3. Merge full-depth and upper 1500m WOA23 temperature and salinity fields.
 4. Flood fill NaN values in merged temperature and salinity fields.
-5. Vertically interpolate WOA23 temperature and salinity fields onto NEMO eORCA grid.
+5. Vertically interpolate WOA23 temperature and salinity fields onto MOM6 z-levels.
 6. Calculate TEOS-10 Conservative Temperature and Absolute Salinity.
-7. Regrid TEOS-10 Conservative Temperature and Absolute Salinity onto NEMO eORCA grid.
+7. Regrid TEOS-10 Conservative Temperature and Absolute Salinity onto MOM6 tracer grid.
 8. Save initial conditions to NetCDF file.
 
 Created By: Ollie Tooth (oliver.tooth@noc.ac.uk)
@@ -31,8 +31,9 @@ woa23_decav = "decav71A0"
 woa23_1500m_temp_filepath = f"{working_dir}/woa23_{woa23_decav}_t*_04.nc"
 woa23_1500m_sal_filepath = f"{working_dir}/woa23_{woa23_decav}_s*_04.nc"
 
-# Define filepaths for NEMO model grid:
-nemo_grid_filepath = "/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3/domain_cfg.nc"
+# Define filepaths for MOM6 ocean grid:
+mom6_hgrid_filepath = "/scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic/ocean_hgrid.nc"
+mom6_vgrid_filepath = "/scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/vgrid_75_2m.nc"
 
 # -- Define Boolean Flags -- #
 # Set to True to calculate flood fill indexes:
@@ -53,9 +54,7 @@ save_woa23_TEOS10 = False
 # Define output chunk sizes:
 out_chunks = (1, 5, 32, 32)
 # Define output file path:
-output_filepath = f"/scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4NEMO/woa23_{woa23_decav}_TS_TEOS10_eORCA1.nc"
-# Set to True to save initial conditions to separate (JFM, AMJ, JAS, OND) netCDF files [eORCA12]:
-save_multi_files = False
+output_filepath = f"/scratch/cimes/wg4031/DAMPEn/INITIAL_CONDITIONS/WOA/4MOM6/woa23_{woa23_decav}_TS_TEOS10_OM4.nc"
 
 # ============================================ END OF USER INPUTS ============================================ #
 
@@ -66,7 +65,13 @@ import logging
 import xesmf as xe
 import numpy as np
 import xarray as xr
-from tqdm import tqdm
+
+from pathlib import Path
+
+# this file: DAMPEn/Stellar/OM4/preprocessing/<script>.py
+# parents[0]=preprocessing, [1]=OM4, [2]=Stellar, [3]=DAMPEn
+DAMPEN = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(DAMPEN / "INITIAL_CONDITIONS" / "WOA"))
 
 # -- Import User Defined Functions -- #
 from utils import get_ffill_indexes
@@ -132,7 +137,7 @@ def prepare_ffill_indexes(calc_ffill_indexes, ds_full_temp, save_ffill_indexes, 
         if ffill_indexes_filepath is not None:
             # Read the 3D index arrays Dataset from netCDF file:
             ds_3D_index = xr.open_dataset(ffill_indexes_filepath)
-    
+
     return ds_3D_index
 
 # -- Step 3: Merge WOA23 temperature and salinity fields -- #
@@ -194,20 +199,21 @@ def ffill_woa23_data(ds_full_TS, ds_3D_index):
     return ds_full_TS
 
 # -- Step 5: Vertical Interpolation of Temperature and Salinity Fields -- #
-def vinterp_woa23_data(nemo_grid_filepath, ds_full_TS):
+def vinterp_woa23_data(mom6_vgrid_filepath, ds_full_TS):
     """
-    Vertically interpolate merged, flood filled World Ocean Atlas 2023 data onto eORCA vertical grid.
+    Vertically interpolate merged, flood filled World Ocean Atlas 2023 data onto MOM6 z-level grid.
     """
-    logging.info("Step 5: Vertically interpolate merged, flood filled World Ocean Atlas data onto eORCA grid.")
-    # Read target NEMO eORCA grid mesh_mask file:
-    ds_mesh_mask = xr.open_dataset(nemo_grid_filepath)
-    ds_mesh_mask['gdept_1d'] = ds_mesh_mask['nav_lev']
-    ds_mesh_mask['nav_lon'] = ds_mesh_mask['glamt'].squeeze()
-    ds_mesh_mask['nav_lat'] = ds_mesh_mask['gphit'].squeeze()
+    logging.info("Step 5: Vertically interpolate merged, flood filled World Ocean Atlas data onto MOM6 grid.")
+    # Read MOM6 vertical grid file storing z-level cell thicknesses (dz):
+    ds_vgrid = xr.open_dataset(mom6_vgrid_filepath)
 
-    # Vertical interpolation of temperature and salinity data to NEMO eORCA vertical grid:
+    # Compute cell-center depths from cumulative layer thicknesses:
+    dz = ds_vgrid['dz'].values
+    depth_center = np.cumsum(dz) - 0.5 * dz
+
+    # Vertical interpolation of temperature and salinity data to MOM6 z-level grid:
     # NOTE: Interpolation fill_value set to 'extrapolate' to avoid NaN values.
-    ds_full_TS_vinterp = ds_full_TS.interp(depth=ds_mesh_mask['gdept_1d'].squeeze().values,
+    ds_full_TS_vinterp = ds_full_TS.interp(depth=depth_center,
                                            method='linear',
                                            kwargs={'fill_value': 'extrapolate'}
                                            )
@@ -221,7 +227,27 @@ def vinterp_woa23_data(nemo_grid_filepath, ds_full_TS):
     # Remove used datasets from memory:
     del ds_full_TS
 
-    return ds_full_TS_vinterp, ds_mesh_mask
+    return ds_full_TS_vinterp, ds_vgrid
+
+# -- Step 5b: Load MOM6 Tracer Grid -- #
+def load_mom6_grid(mom6_hgrid_filepath):
+    """
+    Load MOM6 tracer (T-point) longitude and latitude from the ocean supergrid file.
+    """
+    # Read MOM6 ocean supergrid mosaic file:
+    ds_hgrid = xr.open_dataset(mom6_hgrid_filepath)
+
+    # Extract T-point longitude & latitude from supergrid (every other point, offset by 1):
+    lon_t = ds_hgrid['x'].values[1::2, 1::2]
+    lat_t = ds_hgrid['y'].values[1::2, 1::2]
+
+    # Construct Dataset storing MOM6 tracer grid coordinates:
+    ds_mom6_grid = xr.Dataset(
+        coords={'nav_lon': (('y', 'x'), lon_t),
+                'nav_lat': (('y', 'x'), lat_t)}
+                )
+
+    return ds_mom6_grid
 
 # -- Step 6: Calculate TEOS-10 Conservative Temperature and Absolute Salinity -- #
 def convert_to_TEOS10(ds_full_TS_vinterp, save_woa23_TEOS10, woa23_TEOS10_filepath):
@@ -242,59 +268,64 @@ def convert_to_TEOS10(ds_full_TS_vinterp, save_woa23_TEOS10, woa23_TEOS10_filepa
 
     return ds_full_TS_vinterp
 
-# -- Step 7: Regrid to NEMO eORCA grid -- #
-def write_regridded_woa23_data_to_mfdataset(ds_full_TS_vinterp, ds_mesh_mask, time, out_filepath, out_chunks):
-    logging.info("Step 7: Regrid TEOS-10 World Ocean Atlas temperature and salinity onto eORCA grid.")
-    # Define xesmf regrid function from WOA23 grid to NEMO eORCA grid:
+# -- Step 7: Regrid to MOM6 Tracer Grid -- #
+def write_regridded_woa23_data_to_dataset(ds_full_TS_vinterp, ds_mom6_grid, time, out_filepath, out_chunks):
+    logging.info("Step 7: Regrid TEOS-10 World Ocean Atlas temperature and salinity onto MOM6 grid.")
+    # Define xesmf regrid function from WOA23 grid to MOM6 tracer grid:
     regridder = xe.Regridder(ds_full_TS_vinterp,
-                            ds_mesh_mask.rename({'nav_lon':'lon','nav_lat':'lat'}),
+                            ds_mom6_grid.rename({'nav_lon':'lon','nav_lat':'lat'}),
                             'bilinear',
                             periodic=True
                             )
 
-    # -- Step 8: Save Initial Conditions to NetCDF File -- #
-    logging.info("Step 8: Writing regrided TEOS-10 World Ocean Atlas temperature and salinity to netCDF file.")
-    # Define months for output file names:
-    months = ['m01', 'm02', 'm03', 'm04']
-    # Iterate over 12-month climatology in 3-month chunks:
-    for nt in tqdm(range(0, 12, 3)):
-        # Regrid WOA23 temperature and salinity fields to NEMO eORCA grid:
-        ds_TS_out = regridder(ds_full_TS_vinterp['s_abs'].isel(time=slice(nt, nt+3))).to_dataset(name='salinity')
-        ds_TS_out['temperature'] = regridder(ds_full_TS_vinterp['t_con'].isel(time=slice(nt, nt+3)))
-        # Add NEMO eORCA grid coordinates:
-        ds_TS_out = ds_TS_out.assign_coords({'time':(('time'), time[nt:nt+3]), 'nav_lat':(('y', 'x'), ds_mesh_mask['nav_lat'].data), 'nav_lon':(('y', 'x'), ds_mesh_mask['nav_lon'].data)})
-        ds_TS_out = ds_TS_out.drop_vars(['y', 'x'])
-        # Convert data types to float32:
-        for var in ds_TS_out.data_vars:
-            ds_TS_out[var] = ds_TS_out[var].astype('float32')
-        # Write WOA23 initial conditions to intermediate .netcdf files:
-        out_filepath = output_filepath.replace(".nc", f"_{months[nt//3]}.nc")
-        ds_TS_out.to_netcdf(out_filepath, encoding={"temperature": {"chunksizes": out_chunks, "zlib":True, "complevel":4}, "salinity": {"chunksizes": out_chunks, "zlib":True, "complevel":4}}, unlimited_dims="time")
-
-# -- Step 7: Regrid to NEMO eORCA grid -- #
-def write_regridded_woa23_data_to_dataset(ds_full_TS_vinterp, ds_mesh_mask, time, out_filepath, out_chunks):
-    logging.info("Step 7: Regrid TEOS-10 World Ocean Atlas temperature and salinity onto eORCA grid.")
-    # Define xesmf regrid function from WOA23 grid to NEMO eORCA grid:
-    regridder = xe.Regridder(ds_full_TS_vinterp,
-                            ds_mesh_mask.rename({'nav_lon':'lon','nav_lat':'lat'}),
-                            'bilinear',
-                            periodic=True
-                            )
-
-    # Regrid WOA23 temperature and salinity fields to NEMO eORCA grid:
+    # Regrid WOA23 temperature and salinity fields to MOM6 tracer grid:
     ds_TS_out = regridder(ds_full_TS_vinterp['s_abs']).to_dataset(name='salinity')
     ds_TS_out['temperature'] = regridder(ds_full_TS_vinterp['t_con'])
 
     # -- Step 8: Save Initial Conditions to NetCDF File -- #
     logging.info("Step 8: Writing regrided TEOS-10 World Ocean Atlas temperature and salinity to netCDF file.")
-    # Add coordinates with values from WOA23 temperature and salinity data:
-    ds_TS_out = ds_TS_out.assign_coords({'time':(('time'), time), 'nav_lat':(('y', 'x'), ds_mesh_mask['nav_lat'].data), 'nav_lon':(('y', 'x'), ds_mesh_mask['nav_lon'].data)})
+    # Add coordinates with values from MOM6 tracer grid:
+    ds_TS_out = ds_TS_out.assign_coords({'time':(('time'), time), 'nav_lat':(('y', 'x'), ds_mom6_grid['nav_lat'].data), 'nav_lon':(('y', 'x'), ds_mom6_grid['nav_lon'].data)})
     # Convert data types to float32:
     for var in ds_TS_out.data_vars:
         ds_TS_out[var] = ds_TS_out[var].astype('float32')
 
+    # 1D coordinate variables expected by the regridding code
+    if "x" not in ds_TS_out:
+        ds_TS_out["x"] = xr.DataArray(np.arange(ds_TS_out.sizes["x"], dtype=float), dims=("x",))
+    if "y" not in ds_TS_out:
+        ds_TS_out["y"] = xr.DataArray(np.arange(ds_TS_out.sizes["y"], dtype=float), dims=("y",))
+
+    # Keep the 2D lat/lon grid
+    if "lat" not in ds_TS_out:
+        if "latitude" in ds_TS_out:
+            ds_TS_out = ds_TS_out.rename({"latitude": "lat"})
+    if "lon" not in ds_TS_out:
+        if "longitude" in ds_TS_out:
+            ds_TS_out = ds_TS_out.rename({"longitude": "lon"})
+
+    # Attach them as coordinates
+    ds_TS_out = ds_TS_out.set_coords(["x", "y", "lat", "lon"])
+
+    # Clear stale coordinate metadata
+    for v in ["salinity", "temperature"]:
+        if v in ds_TS_out:
+            ds_TS_out[v].attrs.pop("coordinates", None)
+            ds_TS_out[v].encoding.pop("coordinates", None)
+            ds_TS_out[v].attrs["coordinates"] = "y x lat lon"
+
     # Write WOA23 initial conditions to netCDF file:
-    ds_TS_out.to_netcdf(out_filepath, encoding={"temperature": {"chunksizes": out_chunks, "zlib":True, "complevel":4}, "salinity": {"chunksizes": out_chunks, "zlib":True, "complevel":4}}, unlimited_dims="time")
+    # NOTE: _FillValue is set explicitly to a real sentinel (not NaN) since MOM6's
+    # horiz_interp_and_extrap_tracer treats NaN _FillValue as "always missing" (any
+    # comparison against NaN is false), which corrupts every point of the field.
+    ds_TS_out.to_netcdf(
+        out_filepath,
+        encoding={
+            "temperature": {"chunksizes": out_chunks, "zlib": True, "complevel": 4, "_FillValue": 1.0e20},
+            "salinity": {"chunksizes": out_chunks, "zlib": True, "complevel": 4, "_FillValue": 1.0e20},
+        },
+        unlimited_dims="time",
+    )
 
 # ============================================ MAIN WORKFLOW ============================================ #
 if __name__ == "__main__":
@@ -311,7 +342,7 @@ if __name__ == "__main__":
         # Step 4: Flood Fill Temperature and Salinity Fields:
         ds_full_TS = ffill_woa23_data(ds_full_TS, ds_3D_index)
         # Step 5: Vertical Interpolation of Temperature and Salinity Fields:
-        ds_full_TS_vinterp, ds_mesh_mask = vinterp_woa23_data(nemo_grid_filepath, ds_full_TS)
+        ds_full_TS_vinterp, ds_vgrid = vinterp_woa23_data(mom6_vgrid_filepath, ds_full_TS)
         # Step 6: Calculate TEOS-10 Conservative Temperature and Absolute Salinity:
         ds_full_TS_vinterp = convert_to_TEOS10(ds_full_TS_vinterp, save_woa23_TEOS10, woa23_TEOS10_filepath)
 
@@ -319,17 +350,15 @@ if __name__ == "__main__":
         logging.info("Steps 1-6: Reading flood-filled and vertically interpolated TEOS-10 World Ocean Atlas data from netCDF file.")
         # Read flood-filled and vertically interpolated TEOS-10 fields from netCDF file:
         ds_full_TS_vinterp = xr.open_dataset(woa23_TEOS10_filepath)
-        # Read NEMO eORCA grid mesh_mask file:
-        ds_mesh_mask = xr.open_dataset(nemo_grid_filepath)
         # Extract time values:
         time = ds_full_TS_vinterp.time.values
 
-    # Step 7-8: Regrid to NEMO eORCA grid & Write to netCDF file:
-    if save_multi_files:
-        write_regridded_woa23_data_to_mfdataset(ds_full_TS_vinterp, ds_mesh_mask, time, output_filepath, out_chunks)
-    else:
-        write_regridded_woa23_data_to_dataset(ds_full_TS_vinterp, ds_mesh_mask, time, output_filepath, out_chunks)
+    # Step 5b: Load MOM6 tracer grid coordinates:
+    ds_mom6_grid = load_mom6_grid(mom6_hgrid_filepath)
 
-    logging.info("✔ Created WOA23 initial conditions for eORCA grid successfully ✔")
+    # Step 7-8: Regrid to MOM6 tracer grid & Write to netCDF file:
+    write_regridded_woa23_data_to_dataset(ds_full_TS_vinterp, ds_mom6_grid, time, output_filepath, out_chunks)
+
+    logging.info("✔ Created WOA23 initial conditions for MOM6 grid successfully ✔")
 
 # ============================================ MAIN WORKFLOW ============================================ #
