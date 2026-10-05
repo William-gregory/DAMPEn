@@ -20,17 +20,19 @@ Once you have figured out the correct environment, you can simply execute:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4
     chmod 777 compile_OM4.sh
+    sed -i "s/wg4031/$USER/g" *
     ./compile_OM4.sh
 
 #### Prepare Forcing Data
 Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis. First, we need to download the necessary files. This can be done by executing the script `FORCING/JRA/download_JRA55do.py` in the following way:
 
-    cd /scratch/cimes/$USER/DAMPEn/
-    python FORCING/JRA/download_JRA55do.py \
+    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA
+    sed -i "s/wg4031/$USER/g" *
+    python download_JRA55do.py \
         --variables huss,prra,prsn,psl,rlds,rsds,tas,uas,vas,friver,licalvf \
         --start-year 1958 \
         --end-year 2023 \
-        --output FORCING/JRA/raw
+        --output raw
 
 This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` will therefore pad this file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. For 1958, because we have no 1957 file to get the last time sample, the script copies 1958-01-01T00:00:00 and gives it a time index of 1957-12-31T21:00:00 (hence the first two samples of the 1958 file are identical). The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
 
@@ -47,6 +49,7 @@ The input data files, including coordinate information, `MOM_input` and `SIS_inp
 
     cd /scratch/cimes/$USER/DAMPEn/INITAL_CONDITIONS/WOA/
     chmod 777 download_WOA.sh
+    sed -i "s/wg4031/$USER/g" *
     ./download_WOA.sh
 
     python create_initial_conditions_MOM6.py
@@ -74,6 +77,7 @@ The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Re
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
     chmod 777 compile_NPD.sh
+    sed -i "s/wg4031/$USER/g" *
     ./compile_NPD.sh
 
 #### Prepare Initial Conditions
