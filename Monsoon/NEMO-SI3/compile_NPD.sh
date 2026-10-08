@@ -372,8 +372,6 @@ EOFA
     SYSTEM=Monsoon
 
     BRANCH=branch_4.2
-    #COMMIT=b1b3d9e142670c8358f240a8eeb13979600d8039
-    TAG=4.2.2
 
     MEDUSA_Br=16-medusa-nemo4-2-1-3
     MEDDIR=${WD}/MEDUSA_git
@@ -440,19 +438,10 @@ EOFA
     echo "Downloading NEMO"
 
     # Checking out from NEMO GitLab
-    git clone https://forge.nemo-ocean.eu/nemo/nemo.git -b "$BRANCH" "$NEMODIR" || exit
-
-    if [ -n "${COMMIT}" ]; then
-        cd "$NEMODIR" || exit
-        git reset --hard "$COMMIT" || exit
-        cd "$WD" || exit
-    fi
-
-    if [ -n "${TAG}" ]; then
-        cd "$NEMODIR" || exit
-        git reset --hard "$TAG" || exit
-        cd "$WD" || exit
-    fi
+    git clone https://github.com/William-gregory/nemo.git -b "$BRANCH" "$NEMODIR" || exit
+    cd "$NEMODIR"
+    git remote add upstream https://forge.nemo-ocean.eu/nemo/nemo.git
+    git checkout reference
 
     else
     if [ -d "${NEMODIR}" ]; then

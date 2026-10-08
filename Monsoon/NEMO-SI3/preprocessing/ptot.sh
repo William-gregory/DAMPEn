@@ -9,7 +9,7 @@ module load nco
 set -u
 export LD_LIBRARY_PATH="${CRAY_LD_LIBRARY_PATH:+$CRAY_LD_LIBRARY_PATH:}${LD_LIBRARY_PATH:-}"
 
-base="/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded"
+base="/data/users/william.gregory.ext/DAMPEn/FORCING/JRA/padded"
 prefix="input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr"
 
 mkdir -p "$base/ptot"
