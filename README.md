@@ -98,20 +98,25 @@ Unfortunately these are too big to host on GitHub. I will eventually put these o
 
 For the initial conditions, I make use of the same `decav71A0` WOA temperature and salinity data that was used for OM4. We just need to execute the python script which regrids the raw data to the eORCA1 grid.
 
-    cd /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python create_initial_conditions_eORCA1.py
 
 
 #### Prepare Forcing Data
 We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
 
-    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python regrid_eORCA1.py
 
-Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`. Finally, we also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
+Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`. We also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
 
-    cd /scratch/cimes/$USER/DAMPEn/FORCING/JRA
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python make_socoeff_eORCA1.py
+
+Finally, NEMO expects total precipitation (frozen + liquid) as well as frozen. It then backs out the liquid fraction. Therefore, we need to sum `prra` and `prsn` to get a new `ptot` variable. For this, execute:
+
+    cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
+    ./ptot.sh
 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the slurm job script:
