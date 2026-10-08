@@ -1,6 +1,8 @@
 #!/bin/bash
 
 cd /scratch/cimes/wg4031/DAMPEn
+proj=NEMO_reference
+export NEMO_EXE="${proj}.exe" # NEMO executable name in BLD/bin (read by FCM, makenemo and mkslurm_NPD)
 
 if [ ! -d "NOC_Near_Present_Day" ]; then
     git clone https://github.com/William-gregory/NOC_Near_Present_Day.git
@@ -367,8 +369,6 @@ EOFA
     SYSTEM=Stellar
 
     BRANCH=branch_4.2
-    #COMMIT=b1b3d9e142670c8358f240a8eeb13979600d8039
-    TAG=4.2.2
 
     MEDUSA_Br=16-medusa-nemo4-2-1-3
     MEDDIR=${WD}/MEDUSA_git
@@ -433,19 +433,10 @@ EOFA
     echo "Downloading NEMO"
 
     # Checking out from NEMO GitLab
-    git clone https://forge.nemo-ocean.eu/nemo/nemo.git -b "$BRANCH" "$NEMODIR" || exit
-
-    if [ -n "${COMMIT}" ]; then
-        cd "$NEMODIR" || exit
-        git reset --hard "$COMMIT" || exit
-        cd "$WD" || exit
-    fi
-
-    if [ -n "${TAG}" ]; then
-        cd "$NEMODIR" || exit
-        git reset --hard "$TAG" || exit
-        cd "$WD" || exit
-    fi
+    git clone https://github.com/William-gregory/nemo.git -b "$BRANCH" "$NEMODIR" || exit
+    cd "$NEMODIR"
+    git remote add upstream https://forge.nemo-ocean.eu/nemo/nemo.git
+    git checkout npd_reference # 4.2.2 + NPD's GLOBAL_QCO MY_SRC folded into src/
 
     else
     if [ -d "${NEMODIR}" ]; then
@@ -537,3 +528,32 @@ main_setup_EOFA
     ### END COMPILE NEMO ON HPC ###
 fi
 
+# Compile NEMO as ${NEMO_EXE} if it doesn't already exist for every configuration
+cd /scratch/cimes/wg4031/DAMPEn/NOC_Near_Present_Day/nemo
+
+# Have FCM build the executable directly as $NEMO_EXE (FCM expands environment
+# variables in bld*.cfg) and makenemo link EXP00/nemo to it. Safe to re-run.
+sed -i -e 's/^bld::target .*/bld::target $NEMO_EXE/' \
+       -e 's/^bld::exe_name::.*/bld::exe_name::nemo $NEMO_EXE/' mk/bld.cfg mk/bldxag.cfg
+sed -i 's#BLD/bin/nemo\.exe#BLD/bin/${NEMO_EXE}#g' makenemo
+
+# NPD's GLOBAL_QCO MY_SRC is already in the fork's src/, so remove the copies
+# setup put in cfgs/*/MY_SRC; otherwise makenemo uses them in place of src/.
+# GLOBAL_QCO_MEDUSA keeps only its MEDUSA/TOP-specific extras.
+for f in ../cfgs/GLOBAL_QCO/MY_SRC/*.F90; do
+    rm -f "cfgs/GLOBAL_QCO/MY_SRC/$(basename "$f")" "cfgs/GLOBAL_QCO_MEDUSA/MY_SRC/$(basename "$f")"
+done
+
+missing=0
+while read -r LINE; do
+    CFG=${LINE%% *}
+    [ -f "cfgs/${CFG}/BLD/bin/${NEMO_EXE}" ] || missing=1
+done < cfgs/work_cfgs.txt
+
+if [ "$missing" -eq 1 ]; then
+    echo "Compiling NEMO as ${NEMO_EXE}"
+    ../scripts/compile_nemo || exit
+else
+    echo "${NEMO_EXE} already exists for all configurations; skipping compile"
+fi
+### END COMPILE NEMO ON HPC ###

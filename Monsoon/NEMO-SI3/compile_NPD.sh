@@ -1,6 +1,8 @@
 #!/bin/bash
 
 cd /data/users/william.gregory.ext/DAMPEn
+proj=NEMO_reference
+export NEMO_EXE="${proj}.exe" # NEMO executable name in BLD/bin (read by FCM, makenemo and mkslurm_NPD)
 
 if [ ! -d "NOC_Near_Present_Day" ]; then
     git clone https://github.com/William-gregory/NOC_Near_Present_Day.git
@@ -304,7 +306,7 @@ if [ -z "$XIOS_HOME" ] || [ ! -x "$XIOS_HOME/bin/xios_server.exe" ]; then
     exit 1
 fi
 ln -fs "${{XIOS_HOME}}/bin/xios_server.exe" xios_server.exe
-ln -fs ../BLD/bin/nemo.exe nemo
+ln -fs ../BLD/bin/{args.e} nemo
 
 mpiexec --ppn {args.m} --cpu-bind core \\
     -n {args.S} ./xios_server.exe : \\
@@ -357,6 +359,8 @@ if __name__ == "__main__":
     parser.add_argument("-j", help="job name", default="nemo_test")
     parser.add_argument("-x", help="XIOS installation directory",
                         default=os.environ.get("XIOS_HOME", ""))
+    parser.add_argument("-e", help="NEMO executable name in BLD/bin",
+                        default=os.environ.get("NEMO_EXE", "nemo.exe"))
     main(parser.parse_args())
 EOFA
 
@@ -441,7 +445,7 @@ EOFA
     git clone https://github.com/William-gregory/nemo.git -b "$BRANCH" "$NEMODIR" || exit
     cd "$NEMODIR"
     git remote add upstream https://forge.nemo-ocean.eu/nemo/nemo.git
-    git checkout reference
+    git checkout npd_reference # 4.2.2 + NPD's GLOBAL_QCO MY_SRC folded into src/
 
     else
     if [ -d "${NEMODIR}" ]; then
@@ -516,20 +520,42 @@ EOFA
     #cd "$NEMODIR"/tools || exit
     #../scripts/compile_tools || exit
 
-    ###########################################
-    # CONFIGURATIONS
-    ###########################################
-
-    # Add and compile cfgs
-    echo "Compiling NEMO"
-    cd "$NEMODIR" || exit
-    ../scripts/compile_nemo || exit
+    # NEMO is compiled by compile_NPD.sh once ${NEMO_EXE} is checked for
 
     cd "$WD" || exit
 main_setup_EOFA
 
     cd ..
     ./setup -s Monsoon
-    ### END COMPILE NEMO ON HPC ###
 fi
+
+# Compile NEMO as ${NEMO_EXE} if it doesn't already exist for every configuration
+cd /data/users/william.gregory.ext/DAMPEn/NOC_Near_Present_Day/nemo
+
+# Have FCM build the executable directly as $NEMO_EXE (FCM expands environment
+# variables in bld*.cfg) and makenemo link EXP00/nemo to it. Safe to re-run.
+sed -i -e 's/^bld::target .*/bld::target $NEMO_EXE/' \
+       -e 's/^bld::exe_name::.*/bld::exe_name::nemo $NEMO_EXE/' mk/bld.cfg mk/bldxag.cfg
+sed -i 's#BLD/bin/nemo\.exe#BLD/bin/${NEMO_EXE}#g' makenemo
+
+# NPD's GLOBAL_QCO MY_SRC is already in the fork's src/, so remove the copies
+# setup put in cfgs/*/MY_SRC; otherwise makenemo uses them in place of src/.
+# GLOBAL_QCO_MEDUSA keeps only its MEDUSA/TOP-specific extras.
+for f in ../cfgs/GLOBAL_QCO/MY_SRC/*.F90; do
+    rm -f "cfgs/GLOBAL_QCO/MY_SRC/$(basename "$f")" "cfgs/GLOBAL_QCO_MEDUSA/MY_SRC/$(basename "$f")"
+done
+
+missing=0
+while read -r LINE; do
+    CFG=${LINE%% *}
+    [ -f "cfgs/${CFG}/BLD/bin/${NEMO_EXE}" ] || missing=1
+done < cfgs/work_cfgs.txt
+
+if [ "$missing" -eq 1 ]; then
+    echo "Compiling NEMO as ${NEMO_EXE}"
+    ../scripts/compile_nemo || exit
+else
+    echo "${NEMO_EXE} already exists for all configurations; skipping compile"
+fi
+### END COMPILE NEMO ON HPC ###
 
