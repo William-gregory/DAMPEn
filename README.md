@@ -170,7 +170,7 @@ Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial
     conda env create -f $DATADIR/DAMPEn/INITIAL_CONDITIONS/WOA/conda_env.yaml 
     conda activate dampen
 
-    python create_initial_conditions_MOM6.py
+    python $DATADIR/DAMPEn/Monsoon/OM4/preprocessing/create_initial_conditions_MOM6.py
 
 Alternatively, if you had already generated the initial condition files on Stellar, you can just copy these over to Monsoon manually.
 

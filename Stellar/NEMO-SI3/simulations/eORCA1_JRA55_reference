@@ -670,19 +670,19 @@ cd "$workdir"/INPUT
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-huss_y${forceyr}.nc
+q_10_y${forceyr}.nc
 
 ln -sf \
-/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/prra/prra_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-prra_y${forceyr}.nc
+/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/ptot/ptot_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
+precip_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-prsn_y${forceyr}.nc
+snow_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/psl/psl_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-psl_y${forceyr}.nc
+slp_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/rlds/rlds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
@@ -694,15 +694,15 @@ rsds_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/tas/tas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-tas_y${forceyr}.nc
+t_10_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/uas/uas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-uas_y${forceyr}.nc
+u_10_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-vas_y${forceyr}.nc
+v_10_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/friver_eORCA/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc \
@@ -775,7 +775,7 @@ cat > "$workdir"/namelist_cfg << EOFA
     rn_stau_b = 8.0e-3,
     cn_dir = './INPUT/',
     sn_humi = 'huss', 3, 'huss', .true., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
-    sn_prec = 'prra', 3, 'prra', .true., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
+    sn_prec = 'ptot', 3, 'ptot', .true., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
     sn_qlw  = 'rlds', 3, 'rlds', .false., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
     sn_qsr  = 'rsds', 3, 'rsds', .false., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
     sn_slp  = 'psl',  3, 'psl',  .true., .false., 'yearly', 'weights_JRA_eORCA1_bilin.nc', '', '',
