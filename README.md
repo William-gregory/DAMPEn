@@ -134,7 +134,7 @@ The reference simulation is effectively just a continuation of the spin-up, but 
 
 
 ## Monsoon
-Compiling and running on Monsoon requires some modifications to the Stellar workflow including some manual hacks, because Monsoon's firewall prevents outbound connections to several addresses, including `gitlab.com`.
+Compiling and running on Monsoon requires some modifications to the Stellar workflow including some manual hacks, because Monsoon's firewall prevents outbound connections to several addresses, including `gitlab.com` (for MEDUSA) and `esgf` (for downloading JRA).
 
 The first step is to clone the repo
 
@@ -171,3 +171,8 @@ Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial
     conda activate dampen
 
     python create_initial_conditions_MOM6.py
+
+Alternatively, if you had already generated the initial condition files on Stellar, you can just copy these over to Monsoon manually.
+
+#### Prepare Forcing Data
+As I mentioned earlier, Monsoon blocks outbound communication with `esgf`, so it is not possible to download JRA data directly to Monsoon. However, all variables except `licalvf` already exist in a shared directory `/common/share/monsoon_ancils_nemo/SBC/JRA55/`. This includes `ptot` (named as `precip`). This can save a lot of time downloading and then you can adapt the Stellar padding script (`DAMPEn/Stellar/OM4/preprocessing/pad_JRA.sh`) to apply the time padding and `friver` regridding to these files. I went for the lazier and probably slower option of just copying all of my padded forcing data from Stellar over to Monsoon.
