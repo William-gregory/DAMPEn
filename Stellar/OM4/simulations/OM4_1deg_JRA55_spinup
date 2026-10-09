@@ -1,6 +1,6 @@
 #!/bin/csh -fx
-#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run/%x.o%j
+#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
+#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run/%x.o%j
 #SBATCH --job-name=OM4_1deg_JRA55_spinup
 #SBATCH --mail-user=wg4031@princeton.edu
 #SBATCH --mail-type=fail
@@ -51,13 +51,13 @@ if ( $echoOn ) set echo
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
 set -r name = OM4_1deg_JRA55_spinup
-set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/stdout/run
-set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/state/run
+set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
+set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
+set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/state/run
 set -r workDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/work/$FRE_JOBID
 set -r ptmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ptmp
-set -r archiveDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
-set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/OM4_1deg_JRA55_spinup
+set -r archiveDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup
+set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/simulations/OM4_1deg_JRA55_spinup
 set -r executable = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/build/OM4_reference/OM4_reference
 set -r segmentsPerSimulation = 12
 set segmentsPerPPCall = 0
@@ -90,7 +90,7 @@ set -r flagOutputCheckOff
 set -r flagVerbosityOff
 set -r flagOutputFillGridOff
 
-set outputDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp
+set outputDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup
 set gridSpec = /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = ''
 set fyear = `echo $baseDate | awk '{print $1}'`
@@ -537,8 +537,6 @@ endif
 
 unset initCondStatus
 
-echo "DIAG A: reached after initCond, restart_flag defined=$?restart_flag" > /dev/stderr
-
 cat > $workDir/INPUT/MOM_layout << MOM_LAYOUT_EOF                                                                                                                                                                   
 #override IO_LAYOUT = $ocn_io_layout                                                                                                                                                                             
 #override LAYOUT    = $ocn_layout                                                                                                                                                                                
@@ -551,8 +549,6 @@ cat > $workDir/INPUT/SIS_layout << SIS_LAYOUT_EOF
 #override LAYOUT    = $ice_layout                                                                                                                                                                                
 #override MASKTABLE = $ice_mask_table                                                                                                                                                                            
 SIS_LAYOUT_EOF
-
-echo "DIAG B: after MOM/SIS layout heredocs, restart_flag defined=$?restart_flag" > /dev/stderr
 
 cd $workDir
 
@@ -572,8 +568,6 @@ else
    if ( $echoOn ) set echo
    exit 1
 endif
-
-echo "DIAG C: before diag_table heredoc, restart_flag defined=$?restart_flag" > /dev/stderr
 
 cat >> diag_table <<EOF
 OM4_1deg_JRA55_spinup
@@ -600,8 +594,10 @@ OM4_1deg_JRA55_spinup
  "ice_model", "GEOLON",     "GEOLON",       "ice_month", "all", "none", "none", 2
  "ice_model", "SINROT",     "SINROT",       "ice_month", "all", "none", "none", 2
  "ice_model", "SST",        "SST",          "ice_month", "all", "mean", "none", 2
+ "ice_model", "SSS",        "SSS",          "ice_month", "all", "mean", "none", 2
  "ice_model", "siconc",     "siconc",       "ice_month", "all", "mean", "none", 2
  "ice_model", "sithick",    "sithick",      "ice_month", "all", "mean", "none", 2
+ "ice_model", "sisnthick",  "sisnthick",    "ice_month", "all", "mean", "none", 2
  
 #
 #===============================================================================
@@ -691,8 +687,6 @@ cat >> data_table <<EOF
 EOF
 
 #FRE table(data_table.yaml)
-
-echo "DIAG D: before input.nml.unexpanded heredoc, restart_flag defined=$?restart_flag" > /dev/stderr
 
 cat > input.nml.unexpanded <<\EOF
  &MOM_input_nml
@@ -821,8 +815,6 @@ cat > input.nml.unexpanded <<\EOF
 
 \EOF
 
-echo "DIAG E: input.nml.unexpanded written OK, restart_flag defined=$?restart_flag" > /dev/stderr
-
 set months = $monthslist[1]
 set days = $dayslist[1]
 set hours = $hourslist[1]
@@ -834,9 +826,7 @@ set -r | sort >> $envFile
 sleep $envFileDelay
 env --unset=TERMCAP | grep -e '^[a-zA-Z0-9_]*=' | sort >> $envFile
 
-echo "DIAG F: about to run expandVariables (first/priming pass)" > /dev/stderr
 expandVariables $envFile < input.nml.unexpanded > input.nml || exit 1
-echo "DIAG G: expandVariables (priming pass) succeeded, status=$status" > /dev/stderr
 grep -n restart_flag input.nml > /dev/stderr
 
 rm -f $envFile

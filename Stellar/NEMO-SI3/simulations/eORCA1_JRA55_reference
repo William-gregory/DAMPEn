@@ -27,7 +27,7 @@ LENGTH=54
 
 # Name of this script (to resubmit) -- absolute path, since sbatch/time_step_chk
 # run with cwd=$workdir, not the directory this script was originally submitted from
-SCRIPTNAME=/scratch/cimes/wg4031/DAMPEn/Stellar/NEMO-SI3/eORCA1_JRA55_reference
+SCRIPTNAME=/scratch/cimes/wg4031/DAMPEn/Stellar/NEMO-SI3/simulations/eORCA1_JRA55_reference
 
 # If conducting the repeat and reset T and S spinup set SPIN to 1, else set to 0
 SPIN=0
@@ -96,7 +96,7 @@ workdir="$rundir"/work/"$SLURM_JOB_ID"
 cfgdir="/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3"
 
 # ---- compiled executables ----
-nemoexe="/scratch/cimes/wg4031/DAMPEn/NOC_Near_Present_Day/nemo/cfgs/GLOBAL_QCO/BLD/bin/nemo.exe"
+nemoexe="/scratch/cimes/wg4031/DAMPEn/NOC_Near_Present_Day/nemo/cfgs/GLOBAL_QCO/BLD/bin/NEMO_reference.exe"
 export XIO_HOME="/scratch/cimes/wg4031/DAMPEn/xios"
 
 mkdir -p \
