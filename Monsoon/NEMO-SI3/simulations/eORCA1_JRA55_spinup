@@ -6,7 +6,7 @@
 #PBS -m a
 #PBS -q collab
 ##PBS -P jodap
-#PBS -l select=1:ncpus=72:mpiprocs=72:ompthreads=1:mem=237gb
+#PBS -l select=1:ncpus=128:mpiprocs=128:ompthreads=1:mem=237gb
 #PBS -l walltime=03:00:00
 
 # ========================================================
