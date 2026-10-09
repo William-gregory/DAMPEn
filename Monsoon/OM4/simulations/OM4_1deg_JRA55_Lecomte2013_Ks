@@ -2,13 +2,14 @@
 #PBS -N OM4_1deg_JRA55_Lecomte2013_Ks
 #PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_Ks/stdout/run/
 #PBS -j oe
-#PBS -k oed
 #PBS -M william.gregory@ucl.ac.uk
 #PBS -m a
 #PBS -q collab
 ##PBS -P jodap
 #PBS -l select=1:ncpus=72:mpiprocs=72:ompthreads=1:mem=144gb
-#PBS -l walltime=24:00:00
+#PBS -l walltime=03:00:00
+
+mkdir -p /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_Ks/stdout
 
 set -r echoOn = $?echo
 set -r runtimeBeg = `date "+%s"`
@@ -154,7 +155,13 @@ module load PrgEnv-gnu          # Lmod swaps out PrgEnv-cray automatically
 module load cray-hdf5 cray-netcdf
 module load nco
 
-setenv LD_LIBRARY_PATH "${CRAY_LD_LIBRARY_PATH:-}:${LD_LIBRARY_PATH:-}"
+if ( $?CRAY_LD_LIBRARY_PATH ) then
+   if ( $?LD_LIBRARY_PATH ) then
+      setenv LD_LIBRARY_PATH "${CRAY_LD_LIBRARY_PATH}:${LD_LIBRARY_PATH}"
+   else
+      setenv LD_LIBRARY_PATH "${CRAY_LD_LIBRARY_PATH}"
+   endif
+endif
       
 module list
 
