@@ -517,10 +517,6 @@ EOFA
     echo "Compiling NEMO"
     cd "$NEMODIR" || exit
     ../scripts/compile_nemo || exit
-
-    # Bye-Bye
-    squeue -u "$USER"
-    cd "$WD" || exit
 main_setup_EOFA
 
     cd ..

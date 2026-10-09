@@ -95,7 +95,7 @@ if [ ! -d "nemo" ]; then
     %OASIS_INC
 
     %CPP                 cpp
-    %FC                  ftn -c -cpp -Dkey_xios3
+    %FC                  ftn -c -cpp -Dkey_xios3 -Dkey_nosignedzero
     %FCFLAGS             -fdefault-real-8 -fdefault-double-8 -O3 -fcray-pointer -ffree-line-length-none -fallow-argument-mismatch -g -fbacktrace
     %FFLAGS              %FCFLAGS
     %LD                  ftn
@@ -144,6 +144,10 @@ EOFA
     # Compile all configurations listed in cfgs/work_cfgs.txt.
     while read -r LINE; do
         CFG=${LINE%% *}
+        # gfortran follows F2003 signed-zero rules; NEMO needs key_nosignedzero
+        CPPFILE="cfgs/${CFG}/cpp_${CFG}.fcm"
+        grep -qw key_nosignedzero "$CPPFILE" || \
+            sed -i '/^ *bld::tool::fppkeys/ s/$/ key_nosignedzero/' "$CPPFILE"
         ./makenemo -m Monsoon-gnu-xios3 -j "${NEMO_JOBS:-4}" -r "$CFG"
     done < cfgs/work_cfgs.txt
 EOFA

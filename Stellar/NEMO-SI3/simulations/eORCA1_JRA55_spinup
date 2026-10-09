@@ -9,7 +9,7 @@
 #SBATCH --ntasks-per-node=72
 #SBATCH --qos=cimes-short
 #SBATCH --mem-per-cpu=4G
-#SBATCH --time=24:00:00
+#SBATCH --time=03:00:00
 
 # ========================================================
 # PARAMETERS TO SET
@@ -36,14 +36,14 @@ SPIN=0
 # MPI / XIOS LAYOUT
 #
 # Current layout:
-#   4 XIOS ranks
-#   68 NEMO ranks
+#   5 XIOS ranks (4 in Opool services + 1 in the XIOS default pool)
+#   67 NEMO ranks
 #   72 MPI ranks total
 #
 # Keep XIOS_NPROCS + NEMO_NPROCS consistent with #SBATCH --ntasks.
 #
-XIOS_NPROCS=4
-NEMO_NPROCS=68
+XIOS_NPROCS=5
+NEMO_NPROCS=67
 
 # XIOS services used by the current context_nemo.xml:
 #   monthly ocean writer
@@ -51,7 +51,12 @@ NEMO_NPROCS=68
 #   ocean gatherer
 #   sea-ice gatherer
 #
-# These must sum to XIOS_NPROCS.
+# These must sum to LESS than XIOS_NPROCS. Any XIOS ranks left over go to
+# the XIOS default pool/writer, which is where NEMO's restart contexts
+# (rstw_<kt>, rstwi_<kt>) write single-file restarts when nn_wxios=1.
+# Those contexts are created by NEMO at runtime, not in iodef.xml, so they
+# cannot be pointed at Opool; with no spare rank XIOS hangs at the first
+# restart write.
 XIOS_T1M_WRITER_NPROCS=1
 XIOS_ICE_WRITER_NPROCS=1
 XIOS_T_GATHERER_NPROCS=1
@@ -107,8 +112,9 @@ XIOS_SERVICE_TOTAL=$(( \
     XIOS_T_GATHERER_NPROCS + \
     XIOS_ICE_GATHERER_NPROCS ))
 
-if [ "$XIOS_SERVICE_TOTAL" -ne "$XIOS_NPROCS" ]; then
+if [ "$XIOS_SERVICE_TOTAL" -ge "$XIOS_NPROCS" ]; then
     echo "E R R O R : XIOS services request $XIOS_SERVICE_TOTAL ranks, but XIOS_NPROCS=$XIOS_NPROCS"
+    echo "            At least one XIOS rank must be left for the default pool (XIOS restart writes)"
     exit 1
 fi
 
@@ -169,7 +175,7 @@ cat > "$workdir"/iodef.xml << EOFA
 
     <pool_definition>
 
-      <pool name="Opool" nprocs="${XIOS_NPROCS}">
+      <pool name="Opool" nprocs="${XIOS_SERVICE_TOTAL}">
 
         <service
           name="t1mwriter"
@@ -304,11 +310,9 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
             name_suffix="_grid_T"
             description="ocean T grid variables">
 
-          <field
-              field_ref="sst_con"
-              name="tos_con"
-              standard_name="sea_surface_temperature"
-          />
+          <!-- State -->
+          <field field_ref="sst_con" name="tos_con"/>
+          <field field_ref="sss_abs" name="sss_abs"/>
 
         </file>
 
@@ -346,6 +350,7 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
 
           <field field_ref="iceconc" name="siconc"/>
           <field field_ref="icethic" name="sithic"/>
+          <field field_ref="snwvolu" name="sisnthick"/>
 
         </file>
 
@@ -568,19 +573,19 @@ cd "$workdir"/INPUT
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-q_10_y${forceyr}.nc
+huss_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/ptot/ptot_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-precip_y${forceyr}.nc
+ptot_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-snow_y${forceyr}.nc
+prsn_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/psl/psl_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-slp_y${forceyr}.nc
+psl_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/rlds/rlds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
@@ -592,15 +597,15 @@ rsds_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/tas/tas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-t_10_y${forceyr}.nc
+tas_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/uas/uas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-u_10_y${forceyr}.nc
+uas_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-v_10_y${forceyr}.nc
+vas_y${forceyr}.nc
 
 ln -sf \
 /scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/friver_eORCA/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc \
@@ -634,6 +639,8 @@ cat > "$workdir"/namelist_cfg << EOFA
     ln_mskland = .true.,
     ln_rst_list = .false.,
     nn_stocklist = 0,0,0,0,0,0,0,0,0,0
+    nn_wxios = 1,
+    ln_xios_read = .false.,
 /
 
 &namdom
