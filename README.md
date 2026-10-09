@@ -20,7 +20,7 @@ Once you have figured out the correct environment, you can simply execute:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/OM4
     chmod 777 compile_OM4.sh
-    sed -i "s/wg4031/$USER/g" */*
+    find . -type f -exec sed -i "s/wg4031/$USER/g" {} +
     ./compile_OM4.sh
 
 #### Prepare Initial Conditions
@@ -77,7 +77,7 @@ The script `Stellar/NEMO-SI3/compile_NPD.sh` clones the NOC [Near-Present-Day Re
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/
     chmod 777 compile_NPD.sh
-    sed -i "s/wg4031/$USER/g" */*
+    find . -type f -exec sed -i "s/wg4031/$USER/g" {} +
     ./compile_NPD.sh
 
 #### Prepare Initial Conditions
@@ -148,7 +148,7 @@ Compiling OM4 is straightfoward and can be done by
 
     cd $DATADIR/DAMPEn/Monsoon/OM4
     chmod 777 compile_OM4.sh
-    sed -i "s/william.gregory.ext/$USER/g" */*
+    find . -type f -exec sed -i "s/william\.gregory\.ext/$USER/g" {} +
     ./compile_OM4.sh
 
 Note here that the environment is different to Stellar as on Stellar we compiled the code using Intel compilers, while on Monsoon we use `gnu`. I therefore made a new make template in `Scripts/OM4/monsoon-gnu.mk`. This is all to say that if you run simulations on Stellar and compare them to simulations run on Monsoon, they will not bit-wise reproduce.
@@ -175,4 +175,10 @@ Same as on Stellar, to download and generate the World Ocean Atlas (WOA) initial
 Alternatively, if you had already generated the initial condition files on Stellar, you can just copy these over to Monsoon manually.
 
 #### Prepare Forcing Data
-As I mentioned earlier, Monsoon blocks outbound communication with `esgf`, so it is not possible to download JRA data directly to Monsoon. However, all variables except `licalvf` already exist in a shared directory `/common/share/monsoon_ancils_nemo/SBC/JRA55/`. This includes `ptot` (named as `precip`). This can save a lot of time downloading and then you can adapt the Stellar padding script (`DAMPEn/Stellar/OM4/preprocessing/pad_JRA.sh`) to apply the time padding and `friver` regridding to these files. I went for the lazier and probably slower option of just copying all of my padded forcing data from Stellar over to Monsoon.
+As I mentioned earlier, Monsoon blocks outbound communication with `esgf`, so it is not possible to download JRA data directly to Monsoon. However, all variables except `licalvf` already exist in a shared directory `/common/share/monsoon_ancils_nemo/SBC/JRA55/`; this includes `ptot` (named as `precip`). To execute the padding and regridding of `friver` to the OM4 grid, you can run:
+
+    cd $DATADIR/DAMPEn/Monsoon/OM4/preprocessing
+    chmod 777 pad_JRA.sh
+    ./pad_JRA.sh
+
+You will need to either copy your `licalvf` data over from Stellar or download them to your local machine and upload to Monsoon manually.
