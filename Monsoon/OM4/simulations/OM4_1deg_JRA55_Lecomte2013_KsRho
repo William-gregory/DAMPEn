@@ -6,7 +6,7 @@
 #PBS -m a
 #PBS -q collab
 ##PBS -P jodap
-#PBS -l select=1:ncpus=128:mpiprocs=128:ompthreads=1
+#PBS -l select=2:ncpus=128:mpiprocs=126:ompthreads=1
 #PBS -l walltime=03:00:00
 
 mkdir -p /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout
@@ -97,7 +97,7 @@ set gridSpec = /data/users/william.gregory.ext/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = /data/users/william.gregory.ext/OM4_1deg_JRA55_spinup/restart/19700101.tar
 set fyear = `echo $baseDate | awk '{print $1}'`
 
-  set -r npes = 128
+  set -r npes = 252
   set -r atm_ranks = 
   set -r tot_atm_ranks = 0
   set -r atm_threads = 1
@@ -108,10 +108,10 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r scheduler_atm_threads =
   set -r atm_nxblocks = 1
   set -r atm_nyblocks = 1
-  set -r ocn_ranks = 128
-  set -r tot_ocn_ranks = 128 #ocn_ranks x number ensemble members
+  set -r ocn_ranks = 252
+  set -r tot_ocn_ranks = 252 #ocn_ranks x number ensemble members
   set -r ocn_threads = 1
-  set -r ocn_layout = 16,8 #12x6 must be integer multiple of ocn_ranks
+  set -r ocn_layout = 18,14 #18x14 must be integer multiple of ocn_ranks
   set -r ocn_io_layout = 1,1
   set -r ocn_mask_table = MOM_mask_table
   set -r ocn_hyperthread = .false.
@@ -127,7 +127,7 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r ice_ranks = 
   set -r tot_ice_ranks = 
   set -r ice_threads = 
-  set -r ice_layout = 16,8
+  set -r ice_layout = 18,14
   set -r ice_io_layout = 1,1
   set -r ice_mask_table = 
   set -r ice_hyperthread = .false.
@@ -136,7 +136,7 @@ set fyear = `echo $baseDate | awk '{print $1}'`
 # MPI launch under PBS. This uses Cray PALS mpiexec syntax (HPE Cray EX + PBS Pro).
 # For other MPI stacks, e.g. Intel MPI / MPICH:  mpiexec -n $tot_ocn_ranks -ppn $tot_ocn_ranks -genv OMP_NUM_THREADS $ocn_threads ./$executable:t
 #                       or OpenMPI:              mpirun -np $tot_ocn_ranks --bind-to core -x OMP_NUM_THREADS=$ocn_threads ./$executable:t
-alias runCommand time `which mpiexec` -n $tot_ocn_ranks --ppn $tot_ocn_ranks --depth $scheduler_ocn_threads --cpu-bind core --env OMP_NUM_THREADS=$ocn_threads ./$executable:t
+alias runCommand time `which mpiexec` -n $tot_ocn_ranks --ppn 126 --depth $scheduler_ocn_threads --cpu-bind core --env OMP_NUM_THREADS=$ocn_threads ./$executable:t
  
 set -r mppnccombineOptsRestart = '-h 65536 -m'
 set -r mppnccombineOptsHistory = '-h 65536 -m'

@@ -1,15 +1,15 @@
 #!/bin/csh -fx
-#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
-#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run/%x.o%j
+#SBATCH --chdir=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/
+#SBATCH --output=/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/%x.o%j
 #SBATCH --job-name=OM4_1deg_JRA55_spinup
 #SBATCH --mail-user=wg4031@princeton.edu
 #SBATCH --mail-type=fail
-#SBATCH --nodes=1
-#SBATCH --ntasks=72
-#SBATCH --ntasks-per-node=72
+#SBATCH --nodes=2
+#SBATCH --ntasks=252
+#SBATCH --ntasks-per-node=126
 #SBATCH --qos=cimes-short
 #SBATCH --mem-per-cpu=2G
-#SBATCH --time=24:00:00
+#SBATCH --time=03:00:00
 
 set -r echoOn = $?echo
 set -r runtimeBeg = `date "+%s"`
@@ -51,8 +51,8 @@ if ( $echoOn ) set echo
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
 set -r name = OM4_1deg_JRA55_spinup
-set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
-set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout/run
+set -r stdoutDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout
+set -r stdoutTmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/stdout
 set -r stateDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/state/run
 set -r workDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/work/$FRE_JOBID
 set -r ptmpDir = /scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/ptmp
@@ -61,10 +61,10 @@ set -r scriptName = /scratch/cimes/wg4031/DAMPEn/Stellar/OM4/simulations/OM4_1de
 set -r executable = /scratch/cimes/wg4031/DAMPEn/MOM6-examples/build/OM4_reference/OM4_reference
 set -r segmentsPerSimulation = 12
 set segmentsPerPPCall = 0
-set -r segmentsPerJob = 7
-set -r monthslist = ( 12 12 12 12 12 12 12 )
-set -r dayslist = ( 0 0 0 0 0 0 0 )
-set -r hourslist = ( 0 0 0 0 0 0 0 )
+set -r segmentsPerJob = 1
+set -r monthslist = ( 12 )
+set -r dayslist = ( 0 )
+set -r hourslist = ( 0 )
 set -r timeStampOptions = ( -f digital )
 set -r baseDate = '1958 1 1 0 0 0'
 set -r mailMode = fail
@@ -95,7 +95,7 @@ set gridSpec = /scratch/cimes/wg4031/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = ''
 set fyear = `echo $baseDate | awk '{print $1}'`
 
-  set -r npes = 72
+  set -r npes = 252
   set -r atm_ranks = 
   set -r tot_atm_ranks = 0
   set -r atm_threads = 1
@@ -106,10 +106,10 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r scheduler_atm_threads =
   set -r atm_nxblocks = 1
   set -r atm_nyblocks = 1
-  set -r ocn_ranks = 72
-  set -r tot_ocn_ranks = 72 #ocn_ranks x number ensemble members
+  set -r ocn_ranks = 252
+  set -r tot_ocn_ranks = 252 #ocn_ranks x number ensemble members
   set -r ocn_threads = 1
-  set -r ocn_layout = 12,6 #12x6 must be integer multiple of ocn_ranks
+  set -r ocn_layout = 18,14 #18x14 must be integer multiple of ocn_ranks
   set -r ocn_io_layout = 1,1
   set -r ocn_mask_table = MOM_mask_table
   set -r ocn_hyperthread = .false.
@@ -125,7 +125,7 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r ice_ranks = 
   set -r tot_ice_ranks = 
   set -r ice_threads = 
-  set -r ice_layout = 12,6
+  set -r ice_layout = 18,14
   set -r ice_io_layout = 1,1
   set -r ice_mask_table = 
   set -r ice_hyperthread = .false.
@@ -880,6 +880,18 @@ if ( $?FRE_STAGE ) then
       if ( $echoOn ) set echo
       exit 0
    endif
+endif
+
+# Queue the next year now, held until this job finishes successfully
+if ( $?flagRunTypeProduction && $currentSeg < $segmentsPerSimulation ) then
+   set result = `sbatch --dependency=afterok:$SLURM_JOB_ID $scriptName`
+   if ( $status == 0 ) then
+      echo "<NOTE> : Queued next segment as '$result' (afterok:$SLURM_JOB_ID)"
+   else
+      echo "*ERROR*: Can't submit the '$scriptName'"
+      exit 1
+   endif
+   unset result
 endif
 
 ################################################################################
@@ -1646,59 +1658,6 @@ echo "##########################################################################
 echo "# ending"
 echo "################################################################################"
 if ( $echoOn ) set echo
-
-if ( $?flagRunTypeProduction ) then
-   if ( $currentSeg <= $segmentsPerSimulation ) then
-      if ( -f $queue_file ) then
-         if ( -r $queue_file ) then
-            source $queue_file
-         else
-            if ( $echoOn ) unset echo
-            echo "*ERROR*: The queue file '$queue_file' is not readable"
-            if ( $echoOn ) set echo
-            exit 1
-         endif
-      endif
-
-      if ( ! $continueFlag ) then
-         if ( $echoOn ) unset echo
-         echo "<NOTE> : Stopping execution"
-         if ( $echoOn ) set echo
-         exit 0
-      endif
-
-      if ( -f $scriptName ) then
-         if ( -r $scriptName ) then
-            set nextOptions = ( $submitOptionsProject )
-            set result = `submit -O "$nextOptions" $scriptName`
-            if ( $status == 0 ) then
-               if ( $echoOn ) unset echo
-               echo "<NOTE> : The job '$result' to run the '$scriptName' has been submitted successfully"
-               if ( $echoOn ) set echo
-            else
-               if ( $echoOn ) unset echo
-               echo "*ERROR*: Can't submit the '$scriptName'"
-               if ( $echoOn ) set echo
-               exit 1
-            endif
-            unset result
-            unset nextOptions
-         else
-            if ( $echoOn ) unset echo
-            @ lastSeg = $currentSeg - 1
-            echo "WARNING: The script '$scriptName' exists, but is not readable (run $lastSeg) - it can't be resubmitted"
-            unset lastSeg
-            if ( $echoOn ) set echo
-         endif
-      else
-         if ( $echoOn ) unset echo
-         @ lastSeg = $currentSeg - 1
-         echo "WARNING: The script '$scriptName' does not exist (run $lastSeg) - it can't be resubmitted"
-         unset lastSeg
-         if ( $echoOn ) set echo
-      endif
-   endif
-endif
 
 set -r runtimeEnd = `date "+%s"`
 set -r runtime = `echo "$runtimeEnd - $runtimeBeg" | bc -l`
