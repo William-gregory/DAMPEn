@@ -50,8 +50,11 @@ for year in $(seq 1958 2023); do
                   -a variable_id,global,o,c,ptot \
         "$tmpdir/sum.nc"
 
-    # Keep only ptot (plus coordinates and bounds)
-    ncks -h -O -x -v prra,prsn "$tmpdir/sum.nc" "$tmpdir/ptot.nc"
+    # Keep only ptot (plus coordinates and bounds). ncap2 gives ptot a single
+    # chunk spanning the whole year, which forces every NEMO rank to decompress
+    # ~2.4 GB per read, so rechunk to one record per chunk like prra/prsn.
+    ncks -h -O -4 -L 1 --cnk_plc=xpl --cnk_dmn time,1 --cnk_dmn lat,320 --cnk_dmn lon,640 \
+        -x -v prra,prsn "$tmpdir/sum.nc" "$tmpdir/ptot.nc"
 
     mv -f "$tmpdir/ptot.nc" "$out"
     echo "Created: $out"
