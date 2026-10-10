@@ -6,7 +6,7 @@
 #PBS -m a
 #PBS -q collab
 ##PBS -P jodap
-#PBS -l select=1:ncpus=72:mpiprocs=72:ompthreads=1:mem=237gb
+#PBS -l select=1:ncpus=128:mpiprocs=128:ompthreads=1
 #PBS -l walltime=03:00:00
 
 # ========================================================
@@ -54,13 +54,13 @@ SPIN=0
 #
 # Current layout:
 #   5 XIOS ranks (4 in Opool services + 1 in the XIOS default pool)
-#   67 NEMO ranks
-#   72 MPI ranks total
+#   123 NEMO ranks
+#   128 MPI ranks total
 #
 # Keep XIOS_NPROCS + NEMO_NPROCS consistent with mpiprocs in #PBS -l select.
 #
 XIOS_NPROCS=5
-NEMO_NPROCS=67
+NEMO_NPROCS=123
 
 # XIOS services used by the current context_nemo.xml:
 #   monthly ocean writer
