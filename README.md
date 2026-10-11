@@ -31,6 +31,15 @@ The input data files, including coordinate information, `MOM_input` and `SIS_inp
     sed -i "s/wg4031/$USER/g" *
     ./download_WOA.sh
 
+    # Need to create a new conda environment
+    module load anaconda3/2026.7
+    conda init
+
+    ## after conda init you need to add `export NETRC=~/.netrc_conda` to ~/.bashrc and then 
+    ## relaunch your terminal. Then create the conda environment:
+    conda env create -f /scratch/cimes/$USER/DAMPEn/INITIAL_CONDITIONS/WOA/conda_env.yaml 
+    conda activate dampen
+
     python create_initial_conditions_MOM6.py
 
 Here we download the `decav71A0` WOA temperature and salinity data, which is a seasonal climatology over the period 1971-2000. The python script is borrowed from the National Oceanography Centre (NOC) [Near-Present-Day Repo](https://github.com/NOC-MSM/NOC_Near_Present_Day) (described below). This script combines all WOA data, converts to TEOS-10 and then conservatively remaps to the MOM6 1-degree ocean grid (horizontal and vertical).
@@ -182,3 +191,15 @@ As I mentioned earlier, Monsoon blocks outbound communication with `esgf`, so it
     ./pad_JRA.sh
 
 You will need to either copy your `licalvf` data over from Stellar or download them to your local machine and upload to Monsoon manually.
+
+#### Run a spin-up simulation
+Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the pbs job script:
+
+    cd $DATADIR/DAMPEn/Monsoon/OM4/simulations
+    qsub OM4_1deg_JRA55_spinup
+
+#### Run a reference simulation
+As before, the reference run is initialized from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+
+    cd $DATADIR/DAMPEn/Monsoon/OM4/simulations
+    qsub OM4_1deg_JRA55_reference
