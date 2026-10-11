@@ -1,6 +1,6 @@
 #!/bin/csh -fx
 #PBS -N OM4_1deg_JRA55_Lecomte2013_KsRho
-#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout/run/
+#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout/
 #PBS -j oe
 #PBS -M william.gregory@ucl.ac.uk
 #PBS -m a
@@ -53,9 +53,9 @@ if ( $echoOn ) set echo
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
 set -r name = OM4_1deg_JRA55_Lecomte2013_KsRho
-set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout/run
-set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout/run
-set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/state/run
+set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout
+set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/stdout
+set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/state
 set -r workDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/work/$FRE_JOBID
 set -r ptmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho/ptmp
 set -r archiveDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_Lecomte2013_KsRho

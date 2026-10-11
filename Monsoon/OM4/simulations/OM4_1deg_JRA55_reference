@@ -1,6 +1,6 @@
 #!/bin/csh -fx
 #PBS -N OM4_1deg_JRA55_reference
-#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout/run/
+#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout/
 #PBS -j oe
 #PBS -M william.gregory@ucl.ac.uk
 #PBS -m a
@@ -53,9 +53,9 @@ if ( $echoOn ) set echo
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
 set -r name = OM4_1deg_JRA55_reference
-set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout/run
-set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout/run
-set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/state/run
+set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout
+set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/stdout
+set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/state
 set -r workDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/work/$FRE_JOBID
 set -r ptmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/ptmp
 set -r archiveDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference
