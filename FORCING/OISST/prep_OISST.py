@@ -9,8 +9,8 @@ SPEAR/ECDA recipe (make_oiv21_year_icecorr30_latlon_fill):
   3. fill land with the nearest ocean value, first along longitude then along
      latitude (equivalent to Ferret's i=@FNR,j=@FNR), so that conservative
      regridding near coasts is not contaminated by missing values
-  4. centre the daily means at 12:00 and write time as days since 1900-01-01
-     (julian and gregorian day counts agree for 1901-2099)
+  4. centre the daily means at 12:00 and write time as days since 1901-01-01
+     (julian and gregorian calendars agree from 1901-01-01 to 2100-02-28; 1900 is a leap year in julian only)
 
 Usage: python prep_OISST.py <src_dir> <year> <outfile>
 """
@@ -82,10 +82,10 @@ lon = sst["lon"].values
 if lat[0] > lat[-1]:
     raise RuntimeError("expected latitudes ordered south to north")
 
-# time: convert to days since 1900-01-01 and centre daily means on 12:00
+# time: convert to days since 1901-01-01 and centre daily means on 12:00
 units = sst["time"].attrs["units"]
 ref = date.fromisoformat(units.split("since")[1].strip()[:10])
-time = sst["time"].values.astype("f8") - (date(1900, 1, 1) - ref).days
+time = sst["time"].values.astype("f8") - (date(1901, 1, 1) - ref).days
 if np.all(time % 1 == 0):
     time = time + 0.5
 
@@ -106,7 +106,7 @@ ds = xr.Dataset(
              {"long_name": "OISST v2.1 daily SST, ice>30% set to -1.8, land filled",
               "units": "degC"})},
     coords={
-        "time": ("time", time, {"units": "days since 1900-01-01 00:00:00",
+        "time": ("time", time, {"units": "days since 1901-01-01 00:00:00",
                                 "calendar": "julian", "axis": "T",
                                 "cartesian_axis": "T"}),
         "lat": ("lat", lat, {"units": "degrees_north", "axis": "Y"}),

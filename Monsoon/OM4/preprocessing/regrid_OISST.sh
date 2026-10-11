@@ -66,17 +66,22 @@ for year in {1982..2023}; do
         --interp_method conserve_order1 \
         --remap_file "$remap_file"
 
+    # Convert to netCDF-3 (64-bit offset) before renaming: renaming a dimension
+    # together with its coordinate variable in a netCDF-4 file hits a known
+    # netCDF/HDF5 bug that turns the data into fill values (NaN)
+    ncks -O -6 "$tmpdir/regridded.nc" "$tmpdir/regridded3.nc"
+
     # Match the names MOM6 expects (SST_RESTORE_VARIABLE = "temp")
     ncrename -h -O \
         -d .lon,xh -v .lon,xh \
         -d .lat,yh -v .lat,yh \
         -v sst,temp \
-        "$tmpdir/regridded.nc"
+        "$tmpdir/regridded3.nc"
 
     # Only move into place once complete, so an interrupted run never
     # leaves a partial file that the existence check would then skip
-    mv -f "$tmpdir/regridded.nc" "$out"
-    rm -f "$tmpdir/prep.nc"
+    mv -f "$tmpdir/regridded3.nc" "$out"
+    rm -f "$tmpdir/prep.nc" "$tmpdir/regridded.nc"
 
     echo "Created: $out"
 done
