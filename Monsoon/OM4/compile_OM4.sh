@@ -58,7 +58,7 @@ if [ ! -d "FRE-NCtools" ]; then
   make -C src clean >/dev/null 2>&1 || true
   
   make -j4 -C lib
-  make -j4 -C src runoff_regrid
+  make -j4 -C src runoff_regrid fregrid make_hgrid make_solo_mosaic
   
   echo "Built: $build/src/runoff_regrid"
   fi
