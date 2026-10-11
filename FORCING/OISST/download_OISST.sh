@@ -7,8 +7,8 @@ if [ ! -d raw ]; then
   mkdir -p 4NEMO
 fi
 
-for i in {1982..2023}; do echo $i; wget https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/sst.day.mean.${i}.nc ; done
-for i in {1982..2023}; do echo $i; wget https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/icec.day.mean.${i}.nc ; done
+for i in {1981..2024}; do echo $i; wget https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/sst.day.mean.${i}.nc ; done
+for i in {1981..2024}; do echo $i; wget https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/icec.day.mean.${i}.nc ; done
 
 ### END DOWNLOAD OISST ###
 
