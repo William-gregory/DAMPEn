@@ -1,5 +1,8 @@
 /FORCING/JRA/raw/
 /FORCING/JRA/padded/
+/FORCING/OISST/raw/
+/FORCING/OISST/4NEMO/
+/FORCING/OISST/4MOM6/
 /FRE-NCtools/
 /MOM6-examples/
 /Input_Data/OM4/mosaic.tar
