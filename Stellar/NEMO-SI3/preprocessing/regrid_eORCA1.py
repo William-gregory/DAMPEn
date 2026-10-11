@@ -4,7 +4,7 @@ import xarray as xr
 from scipy.spatial import cKDTree
 
 dom = xr.open_dataset('/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3/domain_cfg.nc').squeeze()
-ost = xr.open_dataset('/home/wg4031/DAMPEn/Data/ocean.static.nc')   # areacello is in m2
+ost = xr.open_dataset('/scratch/cimes/wg4031/OM4_1deg_JRA55_spinup/history/ocean.static.nc')   # areacello is in m2
 
 def xyz(lon, lat):
     lon, lat = np.deg2rad(lon), np.deg2rad(lat)

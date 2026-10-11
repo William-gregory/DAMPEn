@@ -117,7 +117,7 @@ We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python regrid_eORCA1.py
 
-Note here that there is a file `/home/$USER/DAMPEn/Data/ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/ncrc5.intel-classic-repro-openmp/history/`. We also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
+Note here that there is a file `ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `/scratch/cimes/$USER/OM4_1deg_JRA55_spinup/history/`. We also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python make_socoeff_eORCA1.py
@@ -203,3 +203,52 @@ As before, the reference run is initialized from the 1970-01-01 restart from the
 
     cd $DATADIR/DAMPEn/Monsoon/OM4/simulations
     qsub OM4_1deg_JRA55_reference
+
+
+### Compiling and Running NEMO-SI3
+
+#### Compile
+The script `Monsoon/NEMO-SI3/compile_NPD.sh` has been configured to run on Monsoon.
+
+    cd /$DATADIR/DAMPEn/Monsoon/NEMO-SI3/
+    chmod 777 compile_NPD.sh
+    find . -type f -exec sed -i "s/wg4031/$USER/g" {} +
+    ./compile_NPD.sh
+
+#### Prepare Initial Conditions
+Many of the eORCA1 input files do exist on Monsoon in the `/common` directory. However, many have inconsistent domains (some are padded across the Arctic bipolar fold). Again, please email me at william.gregory@ucl.ac.uk for these files.
+
+To generate the WOA initial conditions on the eORCA1 grid, execute:
+
+    # make sure you have configured your python environment (see Monsoon OM4 setup above)
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
+    python create_initial_conditions_eORCA1.py
+
+
+#### Prepare Forcing Data
+We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
+
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
+    python regrid_eORCA1.py
+
+Note here that there is a file `ocean.static.nc`, which is used to get the OM4 grid cell area. If you have already run the OM4 spinup (or reference) simulation, then you should have that file in any one of the tar files within `$DATADIR/OM4_1deg_JRA55_spinup/history/`. We also need to generate a river-mouth mask for eORCA1, which we produce from the regridded `friver` data:
+
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
+    python make_socoeff_eORCA1.py
+
+Finally, NEMO expects total precipitation (frozen + liquid) as well as frozen. It then backs out the liquid fraction. Therefore, we need to sum `prra` and `prsn` to get a new `ptot` variable. For this, execute:
+
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
+    ./ptot.sh
+
+#### Run a spin-up simulation
+Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the pbs job script:
+
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/simulations
+    qsub eORCA1_JRA55_spinup
+
+#### Run a reference simulation
+As before, the reference run is initialized from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+
+    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/simulations
+    qsub eORCA1_JRA55_reference
