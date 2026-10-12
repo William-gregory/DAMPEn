@@ -212,7 +212,7 @@ The script `Monsoon/NEMO-SI3/compile_NPD.sh` has been configured to run on Monso
 
     cd /$DATADIR/DAMPEn/Monsoon/NEMO-SI3/
     chmod 777 compile_NPD.sh
-    find . -type f -exec sed -i "s/wg4031/$USER/g" {} +
+    find . -type f -exec sed -i "s/william\.gregory\.ext/$USER/g" {} +
     ./compile_NPD.sh
 
 #### Prepare Initial Conditions
