@@ -453,6 +453,7 @@
 !-----------------------------------------------------------------------
    nn_sstr     =     0     !  add a retroaction term to the surface heat flux (=1) or not (=0)
       rn_dqdt     = -40.      !  magnitude of the retroaction on temperature   [W/m2/K]
+      ln_sstr_tfrz = .false.  !  replace SST data equal to -1.8 degC (sea-ice) by the model freezing point
    nn_sssr     =     0     !  add a damping term to the surface freshwater flux (=2)
       !                    !  or to SSS only (=1) or no damping term (=0)
       rn_deds     =  -166.67  !  magnitude of the damping on salinity   [mm/day]

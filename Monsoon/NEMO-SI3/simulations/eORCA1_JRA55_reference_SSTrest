@@ -735,7 +735,7 @@ else
 fi
 ln -sf "$forcingdir"/friver_eORCA/friver_y${forceyr}.nc friver_y${forceyr}.nc
 ln -sf "$forcingdir"/licalvf_eORCA/licalvf_y${forceyr}.nc licalvf_y${forceyr}.nc
-ln -sf "$DATAROOT/DAMPEn/FORCING/OISST/4NEMO/sst_oidaily_v2_icec30_eORCA1_${forceyr}.nc sst_restore_y${forceyr}.nc
+ln -sf "$DATAROOT"/DAMPEn/FORCING/OISST/4NEMO/sst_oidaily_v2_icec30_eORCA1_${forceyr}.nc sst_restore_y${forceyr}.nc
 
 cd "$workdir"
 
@@ -796,9 +796,10 @@ cat > "$workdir"/namelist_cfg << EOFA
     nn_fwb = 1,
 /
 
-namsbc_ssr
+&namsbc_ssr
     nn_sstr = 1,
     rn_dqdt = -190.0,
+    ln_sstr_tfrz = .true.,
     nn_sssr = 0,
     cn_dir = './INPUT/',
     sn_sst = 'sst_restore', 24, 'sst', .true., .false., 'yearly', '', '', '',
