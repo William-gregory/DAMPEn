@@ -4,7 +4,7 @@ shopt -s nullglob
 
 module load intel/2021.1.2 openmpi/intel-2021.1/4.1.0 hdf5/intel-2021.1/1.10.6 netcdf/intel-19.1/hdf5-1.10.6/4.7.4 nco/netcdf-4.7.4/hdf5-1.10.6/5.0.3
 
-base="/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded"
+base="/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/raw"
 prefix="input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr"
 
 mkdir -p "$base/ptot"

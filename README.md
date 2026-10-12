@@ -55,7 +55,7 @@ Simulations are run with prescribed atmospheric forcing from JRA-55do reanalysis
         --end-year 2024 \
         --output raw
 
-This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `FORCING/JRA/pad.sh` will therefore pad this file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. For 1958, because we have no 1957 file to get the last time sample, the script copies 1958-01-01T00:00:00 and gives it a time index of 1957-12-31T21:00:00 (hence the first two samples of the 1958 file are identical). The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
+This may take some time to download. Ensure the `output` directory is somewhere with sufficient storage (i.e., not `$HOME`). Once the download is finished, we need to pad the time axis of each forcing file. For example, the forcing file for 1960 starts at 1960-01-01T00:00:00 and ends at 1960-12-31T21:00:00. The script `DAMPEn/Stellar/OM4/preprocessing/pad_JRA.sh` will therefore pad this file so that its first time sample is 1959-12-31T21:00:00 and its last time sample is 1961-01-01T00:00:00. For 1958, because we have no 1957 file to get the last time sample, the script copies 1958-01-01T00:00:00 and gives it a time index of 1957-12-31T21:00:00 (hence the first two samples of the 1958 file are identical). The script also strips out variable attributes as these can trip-up fms and lead to `VAR ATT too long` FATAL errors. 
 
 To execute the padding script, simply do:
 
@@ -112,7 +112,7 @@ For the initial conditions, I make use of the same `decav71A0` WOA temperature a
 
 
 #### Prepare Forcing Data
-We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
+We are going to use the unpadded JRA forcing data (in `FORCING/JRA/raw`) for our NEMO-SI3 simulation, so if you have already done the downloading step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA1 grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/preprocessing
     python regrid_eORCA1.py
@@ -136,7 +136,7 @@ Now that we have the forcing data and initial conditions, we can run a spin-up s
 This is a 12-year simulation from 1958-1970. This is designed to be as consistent to the OM4 spinup as possible, using the same forcing and the same WOA initial conditions. The sea ice initial conditions in both are from a cold-start (zero sea ice).
 
 #### Run a reference simulation
-The reference simulation is effectively just a continuation of the spin-up, but I have configured them as separate jobs so that we can save more sea ice diagnostics (to preserve disk space, the spin-up run only saves sea ice concentration, thickness, and SST). The reference run is therefore initializsed from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
+Once again, the reference run is therefore initialised from the 1970-01-01 restart from the spin-up simulation and runs from 1970-2023. Execute by:
 
     cd /scratch/cimes/$USER/DAMPEn/Stellar/NEMO-SI3/simulations
     sbatch eORCA1_JRA55_reference
@@ -216,7 +216,7 @@ The script `Monsoon/NEMO-SI3/compile_NPD.sh` has been configured to run on Monso
     ./compile_NPD.sh
 
 #### Prepare Initial Conditions
-Many of the eORCA1 input files do exist on Monsoon in the `/common` directory. However, many have inconsistent domains (some are padded across the Arctic bipolar fold). Again, please email me at william.gregory@ucl.ac.uk for these files.
+Many of the eORCA1 input files do exist on Monsoon in the `/common` directory. However, several have inconsistent domains (some are padded across the Arctic bipolar fold). Again, please email me at william.gregory@ucl.ac.uk for these files.
 
 To generate the WOA initial conditions on the eORCA1 grid, execute:
 
@@ -224,9 +224,8 @@ To generate the WOA initial conditions on the eORCA1 grid, execute:
     cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
     python create_initial_conditions_eORCA1.py
 
-
 #### Prepare Forcing Data
-We are going to use the same JRA forcing data for our NEMO-SI3 simulation, so if you have already done the downloading and padding step above then you don't need to run that again. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid. For this, we are going to follow something similar to what we did previously in FRE-NCtools, but our own python implementation, and we are just going to regrid the files that are already on the OM4 1-degree grid to the eORCA1 grid. To do this:
+We are going to use the same JRA forcing data for our NEMO-SI3 simulation, relying on the raw data that exist within `/common/share/monsoon_ancils_nemo/SBC/JRA55/`. However, what you will need to do is regrid the `friver` and `licalvf` files to the eORCA grid:
 
     cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
     python regrid_eORCA1.py
@@ -235,11 +234,6 @@ Note here that there is a file `ocean.static.nc`, which is used to get the OM4 g
 
     cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
     python make_socoeff_eORCA1.py
-
-Finally, NEMO expects total precipitation (frozen + liquid) as well as frozen. It then backs out the liquid fraction. Therefore, we need to sum `prra` and `prsn` to get a new `ptot` variable. For this, execute:
-
-    cd $DATADIR/DAMPEn/Monsoon/NEMO-SI3/preprocessing
-    ./ptot.sh
 
 #### Run a spin-up simulation
 Now that we have the forcing data and initial conditions, we can run a spin-up simulation by executing the pbs job script:

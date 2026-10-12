@@ -28,21 +28,22 @@ def remap(flux):                       # flux: (ny_src, nx_src), kg m-2 s-1
     out = np.bincount(dst_flat, weights=mass, minlength=ny*nx).reshape(ny, nx)
     return out / area_dst
 
-var = 'licalvf'
-outdir = '/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/'+var+'_eORCA/'
-for f in sorted(glob.glob(f'/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/{var}/*.nc')):
-    ds = xr.open_dataset(f)
-    src = ds[var].values
-    assert src.shape[1:] == lon_src.shape
-    dst = np.stack([remap(src[t]) for t in range(src.shape[0])])
+variables = ['friver','licalvf']
+for var in variables:
+    outdir = '/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/'+var+'_eORCA/'
+    for f in sorted(glob.glob(f'/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/{var}/*.nc')):
+        ds = xr.open_dataset(f).drop_isel(time=[0,-1])
+        src = ds[var].values
+        assert src.shape[1:] == lon_src.shape
+        dst = np.stack([remap(src[t]) for t in range(src.shape[0])])
 
-    # conservation check (kg/s)
-    print(os.path.basename(f),
-          np.nansum(np.nan_to_num(src[0]) * area_src), np.sum(dst[0] * area_dst))
+        # conservation check (kg/s)
+        print(os.path.basename(f),
+            np.nansum(np.nan_to_num(src[0]) * area_src), np.sum(dst[0] * area_dst))
 
-    out = xr.Dataset(
-        {var: (('Time', 'y', 'x'), dst.astype('f4'), ds[var].attrs),
-         'nav_lon': (('y', 'x'), dom.nav_lon.values),
-         'nav_lat': (('y', 'x'), dom.nav_lat.values)},
-        coords={'Time': ds.Time})
-    out.to_netcdf(outdir + os.path.basename(f), unlimited_dims=['Time'])
+        out = xr.Dataset(
+            {var: (('Time', 'y', 'x'), dst.astype('f4'), ds[var].attrs),
+            'nav_lon': (('y', 'x'), dom.nav_lon.values),
+            'nav_lat': (('y', 'x'), dom.nav_lat.values)},
+            coords={'Time': ds.Time})
+        out.to_netcdf(outdir + os.path.basename(f), unlimited_dims=['Time'])

@@ -113,7 +113,7 @@ nemoexe="$DATAROOT/DAMPEn/NOC_Near_Present_Day/nemo/cfgs/GLOBAL_QCO/BLD/bin/NEMO
 export XIO_HOME="$DATAROOT/DAMPEn/xios"
 
 # ---- forcing / initial conditions ----
-forcingdir="$DATAROOT/DAMPEn/FORCING/JRA/padded"
+forcingdir="$DATAROOT/DAMPEn/FORCING/JRA"
 icdir="$DATAROOT/DAMPEn/INITIAL_CONDITIONS/WOA/4NEMO"
 
 mkdir -p \
@@ -610,49 +610,17 @@ forceyr=$START_YR
 
 cd "$workdir"/INPUT
 
-ln -sf \
-"$forcingdir"/huss/huss_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-huss_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/ptot/ptot_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-ptot_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/prsn/prsn_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-prsn_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/psl/psl_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-psl_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/rlds/rlds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-rlds_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/rsds/rsds_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010130-${forceyr}12312230.nc \
-rsds_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/tas/tas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-tas_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/uas/uas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-uas_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/vas/vas_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}01010000-${forceyr}12312100.nc \
-vas_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/friver_eORCA/friver_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc \
-friver_y${forceyr}.nc
-
-ln -sf \
-"$forcingdir"/licalvf_eORCA/licalvf_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr_${forceyr}0101-${forceyr}1231.nc \
-licalvf_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/q_10_y${forceyr}.nc huss_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/precip_y${forceyr}.nc ptot_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/snow_y${forceyr}.nc prsn_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/slp_y${forceyr}.nc psl_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/rlds_y${forceyr}.nc rlds_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/rsds_y${forceyr}.nc rsds_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/t_10_y${forceyr}.nc tas_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/u_10_y${forceyr}.nc uas_y${forceyr}.nc
+ln -sf /common/share/monsoon_ancils_nemo/SBC/JRA55/v_10_y${forceyr}.nc vas_y${forceyr}.nc
+ln -sf "$forcingdir"/friver_eORCA/friver_y${forceyr}.nc friver_y${forceyr}.nc
+ln -sf "$forcingdir"/licalvf_eORCA/licalvf_y${forceyr}.nc licalvf_y${forceyr}.nc
 
 cd "$workdir"
 

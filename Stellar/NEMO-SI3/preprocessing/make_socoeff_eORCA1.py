@@ -11,7 +11,7 @@ dom = xr.open_dataset('/scratch/cimes/wg4031/DAMPEn/Input_Data/NEMO-SI3/domain_c
 wet = dom.top_level.values > 0
 
 mouth = np.zeros(wet.shape, dtype=bool)
-files = sorted(glob.glob('/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/padded/friver_eORCA/*.nc'))
+files = sorted(glob.glob('/scratch/cimes/wg4031/DAMPEn/FORCING/JRA/friver_eORCA/*.nc'))
 for f in files:
     with xr.open_dataset(f) as ds:
         mouth |= (np.nan_to_num(ds.friver.values) > 0).any(0)
