@@ -109,7 +109,8 @@ mkdir -p \
     "$workdir/OUTPUT" \
     "$restartdir" \
     "$historydir" \
-    "$logdir"
+    "$logdir" \
+    "$rundir/stdout"
 
 # ========================================================
 # BUILD JOB-SPECIFIC XIOS CONFIGURATION

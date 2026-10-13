@@ -1,0 +1,30 @@
+#!/bin/bash -l
+#PBS -N JRA_wind_ensemble
+#PBS -o /data/users/william.gregory.ext/JRA_wind_ensemble/stdout/
+#PBS -j oe
+#PBS -M william.gregory@ucl.ac.uk
+#PBS -m a
+#PBS -q collab
+##PBS -P jodap
+#PBS -J 1-19
+#PBS -r y
+#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l walltime=03:00:00
+
+set -euo pipefail
+
+conda activate dampen
+
+export OMP_NUM_THREADS=${NCPUS:-4}
+export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS
+export MKL_NUM_THREADS=$OMP_NUM_THREADS
+
+YEAR=$((2004 + PBS_ARRAY_INDEX))      # subjobs 1-66 -> 2005-2023
+JRA=/data/users/william.gregory.ext/DAMPEn/FORCING/JRA
+
+python -u $JRA/perturb_jra55do_winds.py perturb \
+    --data-dir  $JRA/padded \
+    --stats-dir $JRA/wind_covariance \
+    --out-dir   $JRA/wind_ensemble \
+    --members 1-30 \
+    --years $YEAR

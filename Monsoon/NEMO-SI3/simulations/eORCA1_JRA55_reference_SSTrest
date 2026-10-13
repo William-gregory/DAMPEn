@@ -39,8 +39,8 @@ FREQRST=1
 # Simulation original starting time step (unchanged for LENGTHxTIME_UNITS)
 ITBEGIN=1
 
-# Simulation length (in TIME_UNITS) -- 54 years, to match the OM4 JRA55 reference
-LENGTH=54
+# Simulation length (in TIME_UNITS) -- 42 years, to match the OM4 JRA55 reference SSTrest
+LENGTH=42
 
 # Name of this script (to resubmit) -- absolute path, since qsub/time_step_chk
 # run with cwd=$workdir, not the directory this script was originally submitted from
@@ -94,14 +94,14 @@ XIOS_PRINT_FILE=false
 EXP=eORCA1_JRA55_reference_SSTrest
 
 # Simulation start date (matches the OM4 JRA55 spinup's 1958 start year)
-NN_DATE0=19820101
+NN_DATE0=19580101
 REFERENCE_START_YR=1982
 
-# 1970-01-01 restart from spinup
-SOURCE_RESTART_TSTEP=105192
-SOURCE_EXP=eORCA1
+# 1982-01-01 restart from reference
+SOURCE_RESTART_TSTEP=210384
+SOURCE_EXP=eORCA1_JRA55_reference
 
-# Source restart from the completed spinup
+# Source restart from the reference run
 source_restartdir="$DATAROOT/eORCA1_JRA55_reference/restart"
 
 
