@@ -91,7 +91,7 @@ XIOS_PRINT_FILE=false
 #
 
 # Model configuration name (matches the cn_exp used below and restart file prefixes)
-EXP=eORCA1_JRA55_reference_SSTrest
+EXP=eORCA1
 
 # Simulation start date (matches the OM4 JRA55 spinup's 1958 start year)
 NN_DATE0=19580101
