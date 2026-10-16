@@ -60,7 +60,7 @@ set -r workDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup/work/
 set -r ptmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup/ptmp
 set -r archiveDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup
 set -r scriptName = /data/users/william.gregory.ext/DAMPEn/Monsoon/OM4/simulations/OM4_1deg_JRA55_ens_spinup
-set -r executable = /data/users/william.gregory.ext/DAMPEn/MOM6-examples/build/OM4_reference/OM4_reference
+set -r executable = /data/users/william.gregory.ext/DAMPEn/MOM6-examples/build/OM4_2Dsnow/OM4_2Dsnow
 set -r segmentsPerSimulation = 1
 set segmentsPerPPCall = 0
 set -r segmentsPerJob = 1
@@ -94,7 +94,7 @@ set -r flagOutputFillGridOff
 
 set outputDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup
 set gridSpec = /data/users/william.gregory.ext/DAMPEn/Input_Data/OM4/mosaic.tar
-set initCond = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/restart/20050101.tar
+set initCond = /data/users/william.gregory.ext/OM4_1deg_JRA55_reference/restart/20050101_ens.tar
 set fyear = `echo $baseDate | awk '{print $1}'`
 
   set -r ens_members = 2
@@ -540,16 +540,6 @@ else if ( $initCond != "" && -d "$initCond" ) then
 else if ( $initCond != "" && -f "$initCond" ) then
    ln -f $initCond:s+/++ $workDir/INPUT/.
    @ initCondStatus = $status
-endif
-
-if ( "$latestRestart" == '' ) then
-   # Fresh start from a shared restart: give every ensemble member its own copy
-   # (MOM6/SIS2 only read <name>.res.ens_XX[_N].nc when ensemble_size > 1)
-   foreach f ( `ls $workDir/INPUT | egrep '\.res(_[0-9]+)?\.nc$'` )
-      foreach m ( `seq -f "%02g" 1 $ens_members` )
-         ln -f $workDir/INPUT/$f $workDir/INPUT/`echo $f | sed -E "s/\.res(_[0-9]+)?\.nc"'$'"/.res.ens_${m}\1.nc/"`
-      end
-   end
 endif
 
 if ( $initCondStatus ) then

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 workdir=/data/users/william.gregory.ext/DAMPEn
-proj=OM4_reference
+proj=OM4_2Dsnow
 cd $workdir
 
 chmod 777 Scripts/OM4/fre_scripts/*
