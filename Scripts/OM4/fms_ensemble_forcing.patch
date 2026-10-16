@@ -1,0 +1,80 @@
+diff --git a/data_override/data_override.F90 b/data_override/data_override.F90
+index 4fe35428..ed9267e5 100644
+--- a/data_override/data_override.F90
++++ b/data_override/data_override.F90
+@@ -86,7 +86,8 @@ use time_interp_external_mod, only:time_interp_external_init, time_interp_extern
+                                    init_external_field, get_external_field_size, &
+                                    NO_REGION, INSIDE_REGION, OUTSIDE_REGION,     &
+                                    set_override_region, reset_src_data_region
+-use fms_io_mod, only: field_size, read_data, fms_io_init,get_mosaic_tile_grid, get_mosaic_tile_file
++use fms_io_mod, only: field_size, read_data, fms_io_init,get_mosaic_tile_grid, get_mosaic_tile_file, &
++                      get_instance_filename
+ use fms_mod, only: write_version_number, field_exist, lowercase, file_exist, open_namelist_file, check_nml_error, close_file
+ use axis_utils_mod, only: get_axis_bounds, nearest_index
+ use mpp_domains_mod, only : domain2d, mpp_get_compute_domain, NULL_DOMAIN2D,operator(.NE.),operator(.EQ.)
+@@ -806,7 +807,10 @@ subroutine data_override_3d(gridname,fieldname_code,data,time,override,data_inde
+         endif
+ 
+ !  Allow on-grid data_overrides on cubed sphere grid
+-        inquire(file=trim(filename),EXIST=exists)
++        !  (a per-member ensemble copy, opened by init_external_field, also counts)
++        call get_instance_filename(filename,filename2)
++        inquire(file=trim(filename2),EXIST=exists)
++        if (.not. exists) inquire(file=trim(filename),EXIST=exists)
+         if (.not. exists) then
+            call get_mosaic_tile_file(filename,filename2,.false.,domain)
+            filename = filename2
+diff --git a/time_interp/time_interp_external.F90 b/time_interp/time_interp_external.F90
+index c4c7e071..479e4f11 100644
+--- a/time_interp/time_interp_external.F90
++++ b/time_interp/time_interp_external.F90
+@@ -58,6 +58,7 @@ module time_interp_external_mod
+                             operator( - ), operator ( / ) , days_in_year, increment_time, &
+                             set_time, get_time, operator( > ), get_calendar_type, NO_CALENDAR
+   use get_cal_time_mod, only : get_cal_time
++  use fms_io_mod, only : get_instance_filename
+   use mpp_domains_mod, only : domain2d, mpp_get_compute_domain, mpp_get_data_domain, &
+        mpp_get_global_domain, NULL_DOMAIN2D
+   use time_interp_mod, only : time_interp, time_interp_init
+@@ -271,6 +272,8 @@ module time_interp_external_mod
+       integer :: len, nfile, nfields_orig, nbuf, nx,ny
+       integer :: numwindows
+       logical :: ignore_axatts
++      character(len=512) :: actual_file
++      logical :: fexist
+ 
+ 
+       if (.not. module_initialized) call mpp_error(FATAL,'Must call time_interp_external_init first')
+@@ -302,15 +305,21 @@ module time_interp_external_mod
+                & Please remove the desired_units argument from calls to &
+                &this routine.')
+       endif
++      !--- For ensemble runs, use the member's own copy of the file (e.g. foo.ens_01.nc)
++      !--- if it exists, otherwise the file shared by all members
++      call get_instance_filename(file, actual_file)
++      inquire(file=trim(actual_file), exist=fexist)
++      if (.not. fexist) actual_file = file
++
+       nfile = 0
+       do i=1,num_files
+-         if(trim(opened_files(i)%filename) == trim(file)) then
++         if(trim(opened_files(i)%filename) == trim(actual_file)) then
+             nfile = i
+             exit  ! file is already opened
+          endif
+       enddo
+       if(nfile == 0) then
+-         call mpp_open(unit,trim(file),MPP_RDONLY,form,threading=thread,&
++         call mpp_open(unit,trim(actual_file),MPP_RDONLY,form,threading=thread,&
+               fileset=fset)
+          num_files = num_files + 1
+          if(num_files > max_files) then ! not enough space in the file table, reallocate it
+@@ -322,7 +331,7 @@ module time_interp_external_mod
+             call mpp_error(FATAL, "time_interp_external: num_files is greater than max_files, "// &
+                                       "increase time_interp_external_nml max_files")
+          endif
+-         opened_files(num_files)%filename = trim(file)
++         opened_files(num_files)%filename = trim(actual_file)
+          opened_files(num_files)%unit = unit
+       else
+          unit = opened_files(nfile)%unit

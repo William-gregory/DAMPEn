@@ -70,6 +70,16 @@ EOFA
 
 source build/env
 
+# FMS patch: in ensemble runs (ensemble_nml), data_override/time_interp_external
+# read each member's own forcing file (e.g. INPUT/JRA_uas.ens_01.nc) if it exists,
+# otherwise the file shared by all members. Applied only once; the FMS library
+# must be rebuilt (rm -rf build/fms) if it was compiled before the patch.
+fms_patch="$workdir/Scripts/OM4/fms_ensemble_forcing.patch"
+if git -C src/FMS1 apply --check "$fms_patch" 2>/dev/null; then
+  git -C src/FMS1 apply "$fms_patch"
+  echo "Applied $fms_patch"
+fi
+
 if [ ! -d "build/fms" ]; then
   mkdir -p build/fms/
   (cd build/fms; rm -f path_names; \

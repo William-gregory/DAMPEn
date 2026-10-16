@@ -1,30 +1,27 @@
 #!/bin/bash -l
-#PBS -N JRA_wind_ensemble
+#PBS -N JRA_wind_ens
 #PBS -o /data/users/william.gregory.ext/JRA_wind_ensemble/stdout/
 #PBS -j oe
 #PBS -M william.gregory@ucl.ac.uk
 #PBS -m a
 #PBS -q collab
-##PBS -P jodap
-#PBS -J 1-19
-#PBS -r y
-#PBS -l select=1:ncpus=4:mem=16gb
+#PBS -l select=1:ncpus=8:mem=32gb
 #PBS -l walltime=03:00:00
 
+conda activate dampen          # before set -u: conda's scripts touch unset vars
 set -euo pipefail
 
-conda activate dampen
+JRA=/data/users/william.gregory.ext/DAMPEn/FORCING/JRA
 
-export OMP_NUM_THREADS=${NCPUS:-4}
+# let numpy/LAPACK use the cores requested above for the QR
+export OMP_NUM_THREADS=${NCPUS:-8}
 export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS
 export MKL_NUM_THREADS=$OMP_NUM_THREADS
-
-YEAR=$((2004 + PBS_ARRAY_INDEX))      # subjobs 1-66 -> 2005-2023
-JRA=/data/users/william.gregory.ext/DAMPEn/FORCING/JRA
+export HDF5_USE_FILE_LOCKING=FALSE
 
 python -u $JRA/perturb_jra55do_winds.py perturb \
     --data-dir  $JRA/padded \
     --stats-dir $JRA/wind_covariance \
     --out-dir   $JRA/wind_ensemble \
     --members 1-30 \
-    --years $YEAR
+    --years 2006-2023
