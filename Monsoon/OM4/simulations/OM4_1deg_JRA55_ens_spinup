@@ -636,6 +636,8 @@ OM4_1deg_JRA55_ens_spinup
  "ice_model", "FRAZILMASS", "FRAZILMASS",   "ice_month", "all", "mean", "none", 2
  "ice_model", "FA_X",        "FA_X",        "ice_month", "all", "mean", "none", 2
  "ice_model", "FA_Y",        "FA_Y",        "ice_month", "all", "mean", "none", 2
+ "ice_model", "rho_snow",    "rho_snow",    "ice_month", "all", "mean", "none", 2
+ "ice_model", "Ks_snow",     "Ks_snow",     "ice_month", "all", "mean", "none", 2
  "ice_model", "sisndmasssi",      "sisndmasssi",      "ice_month", "all", "mean", "none", 2
  "ice_model", "sidmassgrowthbot", "sidmassgrowthbot", "ice_month", "all", "mean", "none", 2
 EOF
@@ -996,6 +998,7 @@ cat > $workDir/INPUT/SIS_override << EOF
 #override SIS_CONTINUITY_SCHEME = "PCM"
 #override SIS_TRACER_ADVECTION_SCHEME = "PPM:H3"
 #override RESTART_CHECKSUMS_REQUIRED = False
+#override SNOW_PROPERTIES_2D = True
 EOF
 
 cat > $workDir/INPUT/MOM_layout << MOM_LAYOUT_EOF
