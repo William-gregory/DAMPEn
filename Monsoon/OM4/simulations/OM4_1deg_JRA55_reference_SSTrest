@@ -344,6 +344,17 @@ if ( "$latestRestart" != '' ) then
    echo "Resuming from $latestRestart at segment $currentSeg"
 endif
 
+# Under Cylc each cycle point is one model year: make sure the restart we are
+# continuing from is for that year (e.g. after a retry or a manual re-trigger).
+if ( $?CYLC_TASK_CYCLE_POINT ) then
+   set cylcYear = `echo $CYLC_TASK_CYCLE_POINT | cut -c1-4`
+   if ( "$cylcYear" != "$fyear" ) then
+      echo "*ERROR*: Cylc cycle point $cylcYear but the latest restart starts year $fyear"
+      exit 1
+   endif
+   unset cylcYear
+endif
+
 if ( -e $workDir ) then
    if ( -d $workDir ) then
       if ( -r $workDir ) then
@@ -585,11 +596,8 @@ cat >> diag_table <<EOF
 OM4_1deg_JRA55_reference_SSTrest
 1982 1 1 0 0 0
      "grid_spec",            -1,  "months",  1, "days", "time"
-"ice_static",           -1, "months",  1, "days", "time"
 "ice_daily",             24, "hours",  1, "days", "time"
 "ice_month",              1, "months", 1, "days", "time",
-"ocean_static",          -1, "months", 1, "days", "time"
-"ocean_month",            1, "months", 1, "days", "time"
 #
 #===============================================================================
 # ICE DIAGNOSTICS:
@@ -599,6 +607,11 @@ OM4_1deg_JRA55_reference_SSTrest
  "ice_model", "GEOLAT",     "GEOLAT",       "ice_static", "all", "none", "none", 2
  "ice_model", "GEOLON",     "GEOLON",       "ice_static", "all", "none", "none", 2
  "ice_model", "SINROT",     "SINROT",       "ice_static", "all", "none", "none", 2
+# Daily sea-ice
+ "ice_model", "siconc",     "siconc",       "ice_daily", "all", "mean", "none", 2
+ "ice_model", "sithick",    "sithick",      "ice_daily", "all", "mean", "none", 2
+ "ice_model", "sisnthick",  "sisnthick",    "ice_daily", "all", "mean", "none", 2
+ "ice_model", "SSS",        "SSS",          "ice_daily", "all", "mean", "none", 2
 # Monthly sea-ice
  "ice_model", "SST",        "SST",          "ice_month", "all", "mean", "none", 2
  "ice_model", "SSS",        "SSS",          "ice_month", "all", "mean", "none", 2
@@ -645,38 +658,6 @@ OM4_1deg_JRA55_reference_SSTrest
  "ice_model", "FA_Y",        "FA_Y",        "ice_month", "all", "mean", "none", 2
  "ice_model", "sisndmasssi",      "sisndmasssi",      "ice_month", "all", "mean", "none", 2
  "ice_model", "sidmassgrowthbot", "sidmassgrowthbot", "ice_month", "all", "mean", "none", 2
-
-#
-#===============================================================================
-# OCEAN DIAGNOSTICS:
-#=============================================================================== 
-"ocean_model", "Coriolis",               "Coriolis",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "area_t",                 "area_t",                 "ocean_static",        "all", "none", "none", 2
-"ocean_model", "areacello",              "areacello",              "ocean_static",        "all", "none", "none", 2
-"ocean_model", "areacello_bu",           "areacello_bu",           "ocean_static",        "all", "none", "none", 2
-"ocean_model", "areacello_cu",           "areacello_cu",           "ocean_static",        "all", "none", "none", 2
-"ocean_model", "areacello_cv",           "areacello_cv",           "ocean_static",        "all", "none", "none", 2
-"ocean_model", "depth_ocean",            "depth_ocean",            "ocean_static",        "all", "none", "none", 2
-"ocean_model", "deptho",                 "deptho",                 "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dxCu",                   "dxCu",                   "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dxCv",                   "dxCv",                   "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dxt",                    "dxt",                    "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dyCu",                   "dyCu",                   "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dyCv",                   "dyCv",                   "ocean_static",        "all", "none", "none", 2
-"ocean_model", "dyt",                    "dyt",                    "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolat",                 "geolat",                 "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolat_c",               "geolat_c",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolat_u",               "geolat_u",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolat_v",               "geolat_v",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolon",                 "geolon",                 "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolon_c",               "geolon_c",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolon_u",               "geolon_u",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "geolon_v",               "geolon_v",               "ocean_static",        "all", "none", "none", 2
-"ocean_model", "sftof",                  "sftof",                  "ocean_static",        "all", "none", "none", 2
-"ocean_model", "wet",                    "wet",                    "ocean_static",        "all", "none", "none", 2
-"ocean_model", "wet_c",                  "wet_c",                  "ocean_static",        "all", "none", "none", 2
-"ocean_model", "wet_u",                  "wet_u",                  "ocean_static",        "all", "none", "none", 2
-"ocean_model", "wet_v",                  "wet_v",                  "ocean_static",        "all", "none", "none", 2
 EOF
 
 #FRE table(diag_table.yaml)                                                                                                                                                                                      
@@ -929,8 +910,9 @@ if ( $?FRE_STAGE ) then
    endif
 endif
 
-# Queue the next year now, held until this job finishes successfully
-if ( $?flagRunTypeProduction && $currentSeg < $segmentsPerSimulation ) then
+# Queue the next year now, held until this job finishes successfully.
+# Not under Cylc, where each job runs one segment and the workflow submits the next.
+if ( $?flagRunTypeProduction && $currentSeg < $segmentsPerSimulation && ! $?CYLC_TASK_CYCLE_POINT ) then
    set result = `qsub -W depend=afterok:$PBS_JOBID $scriptName`
    if ( $status == 0 ) then
       echo "<NOTE> : Queued next segment as '$result' (afterok:$PBS_JOBID)"
@@ -1062,7 +1044,7 @@ cd $workDir
 #------------------------------------------
 ## Find out whether to restart.
 # MOM6 restart switch
-# Segment 1 uses real restart files supplied via $initCond (reference's 19820101.tar),
+# Segment 1 uses real restart files supplied via $initCond (spinup's 19820101.tar),
 # so it must restart ('r'), not cold-start from MOM_input_P39_init's WOA05 z-init.
 set restart_flag = 'r'
 set sis_restart_flag = 'r'

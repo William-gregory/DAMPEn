@@ -39,7 +39,7 @@ FREQRST=1
 # Simulation original starting time step (unchanged for LENGTHxTIME_UNITS)
 ITBEGIN=1
 
-# Simulation length (in TIME_UNITS) -- 42 years, to match the OM4 JRA55 reference SSTrest
+# Simulation length (in TIME_UNITS) -- 54 years, to match the OM4 JRA55 reference
 LENGTH=42
 
 # Name of this script (to resubmit) -- absolute path, since qsub/time_step_chk
@@ -99,7 +99,7 @@ REFERENCE_START_YR=1982
 
 # 1982-01-01 restart from reference
 SOURCE_RESTART_TSTEP=210384
-SOURCE_EXP=eORCA1_JRA55_reference
+SOURCE_EXP=eORCA1
 
 # Source restart from the reference run
 source_restartdir="$DATAROOT/eORCA1_JRA55_reference/restart"
@@ -395,7 +395,8 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
 
           <field field_ref="iceconc" name="siconc"/>
           <field field_ref="icethic" name="sithick"/>
-          <field field_ref="snwvolu" name="sisnthick"/>
+          <field field_ref="snwthic" name="sisnthick"/>
+          <field field_ref="snwvolu" name="sisnvol"/>
 
           <field field_ref="icemass" name="simass"/>
           <field field_ref="snwmass" name="sisnmass"/>
@@ -485,6 +486,81 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
 
           <field field_ref="utau_ai"/>
           <field field_ref="vtau_ai"/>
+        </file>
+
+      </file_group>
+
+    </file_definition>
+
+    <!-- ============================================================ -->
+    <!-- Daily sea-ice output                                       -->
+    <!-- ============================================================ -->
+
+    <file_definition
+        type="one_file"
+        compression_level="1"
+        name="OUTPUT/@expname@_@freq@"
+        sync_freq="1mo"
+        min_digits="4">
+
+      <file_group
+          id="1d_ice"
+          output_freq="1d"
+          split_freq="1y"
+          output_level="10"
+          enabled=".TRUE.">
+
+        <file
+            id="file41"
+            mode="write"
+            writer="iwriter"
+            gatherer="igatherer"
+            using_server2="true"
+            name_suffix="_icemod"
+            description="ice variables"
+            enabled=".true.">
+
+          <field field_ref="iceconc" name="siconc"/>
+          <field field_ref="icethic" name="sithick"/>
+          <field field_ref="snwthic" name="sisnthick"/>
+          <field field_ref="snwthic" name="sisali"/>
+
+        </file>
+
+      </file_group>
+
+    </file_definition>
+
+    <!-- ============================================================ -->
+    <!-- Daily ocean output                                       -->
+    <!-- ============================================================ -->
+
+    <file_definition
+        type="one_file"
+        compression_level="1"
+        name="OUTPUT/@expname@_@freq@"
+        sync_freq="1mo"
+        min_digits="4">
+
+      <file_group
+          id="1d_ocn"
+          output_freq="1d"
+          split_freq="1y"
+          output_level="10"
+          enabled=".TRUE.">
+
+        <file
+            id="file21"
+            mode="write"
+            writer="iwriter"
+            gatherer="igatherer"
+            using_server2="true"
+            name_suffix="_grid_T"
+            description="ocean T grid variables"
+            enabled=".true.">
+
+          <field field_ref="sss_abs" name="SSS"/>
+
         </file>
 
       </file_group>
@@ -672,6 +748,12 @@ fi
 
 RESUBMIT=true
 
+# Under Cylc each job runs one segment and the workflow submits the next
+# one, so the script must not resubmit itself.
+if [ -n "${CYLC_TASK_CYCLE_POINT:-}" ]; then
+    RESUBMIT=false
+fi
+
 # Get dt
 DT=$(get_var rn_Dt "$cfgdir"/namelist_cfg)
 DT=${DT%.*}
@@ -705,6 +787,13 @@ echo "Restart file     : $RST_FILE"
 echo "Start forcing yr : $START_YR"
 
 forceyr=$START_YR
+
+# Under Cylc each cycle point is one model year: make sure the restart we are
+# continuing from is for that year (e.g. after a retry or a manual re-trigger).
+if [ -n "${CYLC_TASK_CYCLE_POINT:-}" ] && [ "${CYLC_TASK_CYCLE_POINT:0:4}" != "$START_YR" ]; then
+    echo "E R R O R : Cylc cycle point ${CYLC_TASK_CYCLE_POINT:0:4} but latest restart starts year $START_YR"
+    exit 1
+fi
 
 # ========================================================
 # YEAR-SPECIFIC JRA55 FORCING
