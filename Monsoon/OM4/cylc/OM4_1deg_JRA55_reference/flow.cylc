@@ -1,0 +1,35 @@
+#!Jinja2
+# Cylc 8 workflow for the OM4 1-degree JRA55 reference run (1970-2023).
+#
+# Each cycle point is one model year: the run_om4 task runs the existing FRE
+# run script once, which continues from the latest restart archive in
+# $DATAROOT/OM4_1deg_JRA55_reference/restart and stops at the end of that year.
+#
+# Run from the Cylc server (ssh monsooncylc, or lander1 -> cazccylc1):
+#   cylc vip ./OM4_1deg_JRA55_reference
+# To resume part-way through (e.g. 1970-1979 already done):
+#   cylc vip ./OM4_1deg_JRA55_reference --start-cycle-point=1980
+
+{% set SCRIPT = "/data/users/william.gregory.ext/DAMPEn/Monsoon/OM4/simulations/OM4_1deg_JRA55_reference" %}
+
+[scheduler]
+    allow implicit tasks = False
+    cycle point format = CCYY
+
+[scheduling]
+    initial cycle point = 1970
+    final cycle point = 2023
+    [[graph]]
+        P1Y = "run_om4[-P1Y] => run_om4"
+
+[runtime]
+    [[run_om4]]
+        platform = ex
+        script = csh -fx {{ SCRIPT }}                 # same as the script's own #!/bin/csh -fx
+        execution time limit = PT3H                  # becomes the PBS walltime
+        execution retry delays = PT10M               # one retry
+        [[[directives]]]
+            -q = collab
+            -l select = 2:ncpus=128:mpiprocs=126:ompthreads=1
+            -M = william.gregory@ucl.ac.uk
+            -m = a
