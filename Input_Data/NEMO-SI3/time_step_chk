@@ -3,7 +3,7 @@
 # Script to check NEMO job is progressing
 # Catches situations on Archer2 where jobs hang - prevents users being charged for the full wallcock time.
 # Auto resubmit only in cases when the job fails to start incrementing timesteps.
-# Usage: ./time_step_chk $SLURM_JOB_ID "$SCRIPTNAME" &
+# Usage: ./time_step_chk <job ID> "$SCRIPTNAME" &   (SLURM or PBS job ID)
 
 get_var () {
     VARNAME=$1
@@ -48,7 +48,7 @@ do
     #   echo 'Run never started - resubmitting'
     #   sbatch $2
     # fi
-    scancel $1
+    if command -v qdel >/dev/null 2>&1; then qdel $1 ; else scancel $1 ; fi   # PBS (Monsoon) or SLURM
   
   else
     time_step_b=$time_step_n

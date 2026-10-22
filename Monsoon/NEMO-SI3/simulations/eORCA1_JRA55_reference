@@ -748,6 +748,12 @@ fi
 
 RESUBMIT=true
 
+# Under Cylc each job runs one segment and the workflow submits the next
+# one, so the script must not resubmit itself.
+if [ -n "${CYLC_TASK_CYCLE_POINT:-}" ]; then
+    RESUBMIT=false
+fi
+
 # Get dt
 DT=$(get_var rn_Dt "$cfgdir"/namelist_cfg)
 DT=${DT%.*}
@@ -781,6 +787,13 @@ echo "Restart file     : $RST_FILE"
 echo "Start forcing yr : $START_YR"
 
 forceyr=$START_YR
+
+# Under Cylc each cycle point is one model year: make sure the restart we are
+# continuing from is for that year (e.g. after a retry or a manual re-trigger).
+if [ -n "${CYLC_TASK_CYCLE_POINT:-}" ] && [ "${CYLC_TASK_CYCLE_POINT:0:4}" != "$START_YR" ]; then
+    echo "E R R O R : Cylc cycle point ${CYLC_TASK_CYCLE_POINT:0:4} but latest restart starts year $START_YR"
+    exit 1
+fi
 
 # ========================================================
 # YEAR-SPECIFIC JRA55 FORCING
