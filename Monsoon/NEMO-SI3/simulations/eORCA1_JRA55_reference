@@ -395,7 +395,8 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
 
           <field field_ref="iceconc" name="siconc"/>
           <field field_ref="icethic" name="sithick"/>
-          <field field_ref="snwvolu" name="sisnthick"/>
+          <field field_ref="snwthic" name="sisnthick"/>
+          <field field_ref="snwvolu" name="sisnvol"/>
 
           <field field_ref="icemass" name="simass"/>
           <field field_ref="snwmass" name="sisnmass"/>
@@ -485,6 +486,81 @@ cat > "$workdir"/context_nemo.xml << 'EOFC'
 
           <field field_ref="utau_ai"/>
           <field field_ref="vtau_ai"/>
+        </file>
+
+      </file_group>
+
+    </file_definition>
+
+    <!-- ============================================================ -->
+    <!-- Daily sea-ice output                                       -->
+    <!-- ============================================================ -->
+
+    <file_definition
+        type="one_file"
+        compression_level="1"
+        name="OUTPUT/@expname@_@freq@"
+        sync_freq="1mo"
+        min_digits="4">
+
+      <file_group
+          id="1d_ice"
+          output_freq="1d"
+          split_freq="1y"
+          output_level="10"
+          enabled=".TRUE.">
+
+        <file
+            id="file41"
+            mode="write"
+            writer="iwriter"
+            gatherer="igatherer"
+            using_server2="true"
+            name_suffix="_icemod"
+            description="ice variables"
+            enabled=".true.">
+
+          <field field_ref="iceconc" name="siconc"/>
+          <field field_ref="icethic" name="sithick"/>
+          <field field_ref="snwthic" name="sisnthick"/>
+          <field field_ref="snwthic" name="sisali"/>
+
+        </file>
+
+      </file_group>
+
+    </file_definition>
+
+    <!-- ============================================================ -->
+    <!-- Daily ocean output                                       -->
+    <!-- ============================================================ -->
+
+    <file_definition
+        type="one_file"
+        compression_level="1"
+        name="OUTPUT/@expname@_@freq@"
+        sync_freq="1mo"
+        min_digits="4">
+
+      <file_group
+          id="1d_ocn"
+          output_freq="1d"
+          split_freq="1y"
+          output_level="10"
+          enabled=".TRUE.">
+
+        <file
+            id="file21"
+            mode="write"
+            writer="iwriter"
+            gatherer="igatherer"
+            using_server2="true"
+            name_suffix="_grid_T"
+            description="ocean T grid variables"
+            enabled=".true.">
+
+          <field field_ref="sss_abs" name="SSS"/>
+
         </file>
 
       </file_group>

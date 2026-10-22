@@ -180,6 +180,9 @@
       <field id="hfxspr"       long_name="heat fluxes from ice-atm. mass exchange during snow precip"   unit="W/m2" />
 
       <field id="hfxsensib"    long_name="Net sensible heat flux under sea ice (neg = ice cooling)"         standard_name="ice_ocean_heat_flux"                        unit="W/m2" />
+      <field id="hfxsensib_ice" long_name="Net sensible heat flux under sea ice, per unit ice area (neg = ice cooling)" standard_name="ice_ocean_heat_flux_per_unit_ice_area" unit="W/m2" />
+      <field id="siconc_th"    long_name="Ice concentration seen by ice thermodynamics (weights hfxsensib_th)" standard_name="sea_ice_area_fraction" unit="1" />
+      <field id="hfxsensib_th" long_name="Net sensible heat flux under sea ice, cell mean, thermo-consistent (neg = ice cooling)" standard_name="ice_ocean_heat_flux" unit="W/m2" />
       <field id="hfxcndtop"    long_name="Net conductive heat flux at the ice surface (neg = ice cooling)"  standard_name="conductive_heat_flux_at_sea_ice_surface"    unit="W/m2" />
       <field id="hfxcndbot"    long_name="Net conductive heat flux at the ice bottom (neg = ice cooling)"   standard_name="conductive_heat_flux_at_sea_ice_bottom"     unit="W/m2" />
       <field id="hfxmelt"      long_name="Melt heat flux at the ice surface"       unit="W/m2" />

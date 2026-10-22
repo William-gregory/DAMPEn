@@ -7,6 +7,7 @@
 /FORCING/OISST/raw/
 /FORCING/OISST/4NEMO/
 /FORCING/OISST/4MOM6/
+/FORCING/JRA/sftof_input4MIPs_atmosphericState_OMIP_MRI-JRA55-do-1-6-0_gr.nc
 /FRE-NCtools/
 /MOM6-examples/
 /Input_Data/OM4/mosaic.tar
