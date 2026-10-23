@@ -602,11 +602,6 @@ OM4_1deg_JRA55_reference_SSTrest
 #===============================================================================
 # ICE DIAGNOSTICS:
 #=============================================================================== 
- "ice_model", "CELL_AREA",  "CELL_AREA",    "ice_static", "all", "none", "none", 2
- "ice_model", "COSROT",     "COSROT",       "ice_static", "all", "none", "none", 2
- "ice_model", "GEOLAT",     "GEOLAT",       "ice_static", "all", "none", "none", 2
- "ice_model", "GEOLON",     "GEOLON",       "ice_static", "all", "none", "none", 2
- "ice_model", "SINROT",     "SINROT",       "ice_static", "all", "none", "none", 2
 # Daily sea-ice
  "ice_model", "siconc",     "siconc",       "ice_daily", "all", "mean", "none", 2
  "ice_model", "sithick",    "sithick",      "ice_daily", "all", "mean", "none", 2
