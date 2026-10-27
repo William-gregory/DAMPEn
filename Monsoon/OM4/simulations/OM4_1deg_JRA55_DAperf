@@ -341,7 +341,12 @@ set latestRestart = `find $archiveDir/restart -maxdepth 1 -type f -name '*.tar' 
 if ( "$latestRestart" != '' ) then
    set restartDate = `basename $latestRestart .tar`
    set restartYear = `echo $restartDate | cut -c1-4`
-   @ currentSeg = $restartYear - $fyear + 1
+   # Segments are days here: count days from baseDate to the restart date
+   set baseYMD = `echo $baseDate | awk '{printf "%04d%02d%02d", $1, $2, $3}'`
+   set tRestart = `date -u -d $restartDate +%s`
+   set tBase = `date -u -d $baseYMD +%s`
+   @ currentSeg = ( $tRestart - $tBase ) / 86400 + 1
+   unset baseYMD tRestart tBase
    set fyear = $restartYear
    echo "Resuming from $latestRestart at segment $currentSeg"
 endif
@@ -1034,7 +1039,9 @@ SIS_LAYOUT_EOF
 
 cd $workDir/INPUT
 
-if ( $currentSeg == 1 ) then
+# Only when starting from $initCond (no restart archive of our own yet) reset the clock
+# to current_date in coupler_nml; otherwise keep the restart's coupler.res.
+if ( "$latestRestart" == '' ) then
      rm -f coupler.res
 endif
 cd $workDir
@@ -1213,6 +1220,19 @@ cd $workDir
    set enddate = `timeStamp -e`
    if ( $enddate == 'no_time_stamp' ) set enddate = tmp`date '+%j%H%M%S'`
    set fyear = `echo $enddate | timeStamp -y`
+
+   # Under Cylc, the model must have run exactly from the cycle date to the next day.
+   # Stop (before the EAKF and any archiving) if it didn't, e.g. it started from the
+   # wrong date or never finished, so nothing gets overwritten and Cylc records a failure.
+   if ( $?CYLC_TASK_CYCLE_POINT ) then
+      set cylcDate = `echo $CYLC_TASK_CYCLE_POINT | cut -c1-8`
+      set expectEnd = `date -u -d "$cylcDate +1 day" +%Y%m%d`
+      if ( "$begindate" != "$cylcDate" || "$enddate" != "$expectEnd" ) then
+         echo "*ERROR*: model ran $begindate -> $enddate, expected $cylcDate -> $expectEnd"
+         exit 1
+      endif
+      unset cylcDate expectEnd
+   endif
 
    # ---------------- commands, copied from XML (experiment/postProcess/csh)
 
