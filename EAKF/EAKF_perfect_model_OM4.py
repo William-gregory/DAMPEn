@@ -85,6 +85,7 @@ def H(ds):
     ds['F_radar'] = (ds['F_ice'] - h_s * (c_cs - 1)).where(ice)
     return ds
 
+print("Starting DA!",datetime.now())
 ### FILES ###
 grid = xr.open_dataset('/data/users/william.gregory.ext/OM4_1deg_JRA55_spinup/history/ice.static.nc') #model grid
 lon = grid.GEOLON.to_numpy()
@@ -115,70 +116,74 @@ sample_locs = ~np.isnan(obs[assim_var].to_numpy())
 truth = prior['F_radar'].isel(ens=0).to_numpy()
 obs_data[sample_locs] = truth[sample_locs]
 obs_data = obs_data.ravel()
-obs_var = 0.0025
+if not np.all(np.isnan(obs_data)):
+    obs_var = 0.0025
 
-obs_data = obs_data + \
-           np.random.normal(0, np.sqrt(obs_var), obs_data.shape) #add noise to truth to simulate observations
-prior = prior.isel(ens=slice(1,None)) #first member is our truth
+    obs_data = obs_data + \
+            np.random.normal(0, np.sqrt(obs_var), obs_data.shape) #add noise to truth to simulate observations
+    prior = prior.isel(ens=slice(1,None)) #first member is our truth
 
-if os.path.exists(loc_fp):
-    with open(loc_fp, 'rb') as f:
-        grid_info = pickle.load(f)
+    if os.path.exists(loc_fp):
+        with open(loc_fp, 'rb') as f:
+            grid_info = pickle.load(f)
+    else:
+        preprocess(lon,lat,obs_lon,obs_lat,localization_radius,loc_fp)
+        with open(loc_fp, 'rb') as f:
+            grid_info = pickle.load(f)
+
+    obs_lonr = obs_lon.ravel()
+    obs_latr = obs_lat.ravel()
+
+    N = nmembers - 1 #minus 1 because we are using the truth as a member of the ensemble
+    prior_obs = prior['F_radar'].to_numpy().reshape(N,xT*yT)
+    prior_lnKs = np.log(prior['Ks_snow'].to_numpy().reshape(N,xT*yT))
+    prior_lnrho = np.log(prior['rho_snow'].to_numpy().reshape(N,xT*yT))
+    sd_prior = [x.std(axis=0, ddof=1) for x in (prior_lnKs, prior_lnrho)]
+    state = [prior_lnKs, prior_lnrho, prior_obs]          # obs-equivalent updated too
+    for m in range(len(obs_data)):
+        trim = get(m, 'trim')
+        if trim is None or not np.isfinite(obs_data[m]):
+            continue                                  # land, or no obs in this bin
+
+        priorH = prior_obs[:, trim].copy()
+        if not np.all(np.isfinite(priorH)):
+            continue                                  # model has no ice here in some member
+        hvar = priorH.var(ddof=1)
+        if hvar <= 0:
+            continue
+
+        # EAKF observation-space increment
+        var_ratio = obs_var / (hvar + obs_var)
+        new_mean  = var_ratio * (priorH.mean() + hvar * obs_data[m] / obs_var)
+        obs_inc   = np.sqrt(var_ratio) * (priorH - priorH.mean()) + new_mean - priorH
+
+        # localised regression onto the state
+        halo = np.atleast_1d(get(m, 'halo'))
+        W    = np.atleast_1d(get(m, 'locMatrix'))
+        ha   = priorH - priorH.mean()
+        for k in state:
+            X   = k[:, halo]
+            cov = W * ((X - X.mean(axis=0)).T @ ha) / (N - 1)
+            k[:, halo] = X + (cov / hvar)[None, :] * obs_inc[:, None]
+
+    #Inflate the ensemble
+    alpha = 0.7
+    prior_lnKs  = spread_floor(rtps(prior_lnKs,  sd_prior[0], alpha), 0.5 * 0.30)   # half the initial sigma_log(Ks)
+    prior_lnrho = spread_floor(rtps(prior_lnrho, sd_prior[1], alpha), 0.5 * 0.12)   # half the initial sigma_log(rho)
+
+    # bounds in physical units, applied in log space
+    lnKs  = np.clip(prior_lnKs,  np.log(0.05), np.log(1.0))
+    lnrho = np.clip(prior_lnrho, np.log(150.), np.log(550.))
+
+    post_Ks  = np.exp(lnKs)
+    post_rho = np.exp(lnrho)
+    for member,file in enumerate(ice_restarts[1:]):
+        with netCDF4.Dataset(file, 'r+') as nc:
+            for name, field in (('rho_snow', post_rho), ('Ks_snow', post_Ks)):
+                var = nc.variables[name]
+                var[...] = field[member].reshape(var.shape)
+                if 'checksum' in var.ncattrs():
+                    var.delncattr('checksum')
+    print("Finished DA!",datetime.now())
 else:
-    preprocess(lon,lat,obs_lon,obs_lat,localization_radius,loc_fp)
-    with open(loc_fp, 'rb') as f:
-        grid_info = pickle.load(f)
-
-obs_lonr = obs_lon.ravel()
-obs_latr = obs_lat.ravel()
-
-N = nmembers - 1 #minus 1 because we are using the truth as a member of the ensemble
-prior_obs = prior['F_radar'].to_numpy().reshape(N,xT*yT)
-prior_lnKs = np.log(prior['Ks_snow'].to_numpy().reshape(N,xT*yT))
-prior_lnrho = np.log(prior['rho_snow'].to_numpy().reshape(N,xT*yT))
-sd_prior = [x.std(axis=0, ddof=1) for x in (prior_lnKs, prior_lnrho)]
-state = [prior_lnKs, prior_lnrho, prior_obs]          # obs-equivalent updated too
-for m in range(len(obs_data)):
-    trim = get(m, 'trim')
-    if trim is None or not np.isfinite(obs_data[m]):
-        continue                                  # land, or no obs in this bin
-
-    priorH = prior_obs[:, trim].copy()
-    if not np.all(np.isfinite(priorH)):
-        continue                                  # model has no ice here in some member
-    hvar = priorH.var(ddof=1)
-    if hvar <= 0:
-        continue
-
-    # EAKF observation-space increment
-    var_ratio = obs_var / (hvar + obs_var)
-    new_mean  = var_ratio * (priorH.mean() + hvar * obs_data[m] / obs_var)
-    obs_inc   = np.sqrt(var_ratio) * (priorH - priorH.mean()) + new_mean - priorH
-
-    # localised regression onto the state
-    halo = np.atleast_1d(get(m, 'halo'))
-    W    = np.atleast_1d(get(m, 'locMatrix'))
-    ha   = priorH - priorH.mean()
-    for k in state:
-        X   = k[:, halo]
-        cov = W * ((X - X.mean(axis=0)).T @ ha) / (N - 1)
-        k[:, halo] = X + (cov / hvar)[None, :] * obs_inc[:, None]
-
-#Inflate the ensemble
-alpha = 0.7
-prior_lnKs  = spread_floor(rtps(prior_lnKs,  sd_prior[0], alpha), 0.5 * 0.30)   # half the initial sigma_log(Ks)
-prior_lnrho = spread_floor(rtps(prior_lnrho, sd_prior[1], alpha), 0.5 * 0.12)   # half the initial sigma_log(rho)
-
-# bounds in physical units, applied in log space
-lnKs  = np.clip(prior_lnKs,  np.log(0.05), np.log(1.0))
-lnrho = np.clip(prior_lnrho, np.log(150.), np.log(550.))
-
-post_Ks  = np.exp(lnKs)
-post_rho = np.exp(lnrho)
-for member,file in enumerate(ice_restarts[1:]):
-    with netCDF4.Dataset(file, 'r+') as nc:
-        for name, field in (('rho_snow', post_rho), ('Ks_snow', post_Ks)):
-            var = nc.variables[name]
-            var[...] = field[member].reshape(var.shape)
-            if 'checksum' in var.ncattrs():
-                var.delncattr('checksum')
+    print("No observations found, exiting...",datetime.now())
