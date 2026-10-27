@@ -66,7 +66,7 @@ def preprocess(lon_mod,lat_mod,lon_obs,lat_obs,localization_radius=0.06,save='./
         pickle.dump(grid_info, f)
 
 def H(ds):
-    rho_i, rho_w = 905.0, 1030.0                      # SIS2 RHO_ICE, RHO_OCEAN
+    rho_i, rho_w = 905.0, 1035.0                      # SIS2 RHO_ICE, RHO_OCEAN
     
     # part_size includes open water (category 0); keep the ice categories and align with h_ice's 'cat' dim
     ps = ds['part_size'].isel(cat0=slice(1, None)).rename({'cat0': 'cat'}) 
@@ -96,7 +96,7 @@ nmembers, xT, yT = prior.ens.shape[0], prior.lonh.shape[0], prior.lath.shape[0]
 
 ### CURRENT MODEL TIME ###
 y,m,d = np.genfromtxt('coupler.res',skip_header=1)[1,:3].astype(np.int32)
-date = datetime(y,m,d).strftime('%Y%m%d')
+date = datetime(y,m,d)
 
 obs_file = '/data/users/william.gregory.ext/Larm_CS2/uit_cryosat2_L2_OM4grid_'+str(y)+'.nc'
 
@@ -107,15 +107,15 @@ assim_var = 'radar_freeboard'
 loc_fp = '/data/users/william.gregory.ext/EAKF_misc/gridinfo_OM4grid_locrad'+str(localization_radius)+'.pkl'
 if not os.path.exists('/data/users/william.gregory.ext/EAKF_misc'):
     os.makedirs('/data/users/william.gregory.ext/EAKF_misc')
-obs = xr.open_dataset(obs_file).sel(time=date, method='nearest')
-obs_lon = lon.copy()
+obs = xr.open_dataset(obs_file).sel(time=date)
+obs_lon = ((lon.copy() + 180) % 360) - 180
 obs_lat = lat.copy()
 obs_data = np.full(obs_lon.shape, np.nan)
 sample_locs = ~np.isnan(obs[assim_var].to_numpy())
 truth = prior['F_radar'].isel(ens=0).to_numpy()
 obs_data[sample_locs] = truth[sample_locs]
 obs_data = obs_data.ravel()
-obs_var = 0.005
+obs_var = 0.0025
 
 obs_data = obs_data + \
            np.random.normal(0, np.sqrt(obs_var), obs_data.shape) #add noise to truth to simulate observations

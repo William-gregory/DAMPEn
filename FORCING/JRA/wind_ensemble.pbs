@@ -24,4 +24,4 @@ python -u $JRA/perturb_jra55do_winds.py perturb \
     --stats-dir $JRA/wind_covariance \
     --out-dir   $JRA/wind_ensemble \
     --members 1-30 \
-    --years 2005-2023
+    --years 2011-2023
