@@ -66,7 +66,7 @@ def preprocess(lon_mod,lat_mod,lon_obs,lat_obs,localization_radius=0.06,save='./
         pickle.dump(grid_info, f)
 
 def H(ds):
-    rho_i, rho_w = 905.0, 1035.0                      # SIS2 RHO_ICE, RHO_OCEAN
+    rho_i, rho_w = 905.0, 1030.0                      # SIS2 RHO_ICE, RHO_OCEAN
     
     # part_size includes open water (category 0); keep the ice categories and align with h_ice's 'cat' dim
     ps = ds['part_size'].isel(cat0=slice(1, None)).rename({'cat0': 'cat'}) 
