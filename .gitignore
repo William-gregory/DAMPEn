@@ -29,3 +29,5 @@
 /INITIAL_CONDITIONS/WOA/4NEMO/
 /INITIAL_CONDITIONS/WOA/4MOM6/
 /INITIAL_CONDITIONS/WOA/__pycache__/
+/EAKF/spinup_param_corr.py
+/EAKF/spinup_param_correlation.png

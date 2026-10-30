@@ -1,6 +1,6 @@
 #!/bin/csh -fx
-#PBS -N OM4_1deg_JRA55_DAperf_7day
-#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/stdout/
+#PBS -N OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
+#PBS -o /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/stdout/
 #PBS -j oe
 #PBS -M william.gregory@ucl.ac.uk
 #PBS -m a
@@ -9,7 +9,7 @@
 #PBS -l select=60:ncpus=128:mpiprocs=126:ompthreads=1
 #PBS -l walltime=01:00:00
 
-mkdir -p /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/stdout
+mkdir -p /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/stdout
 
 set -r echoOn = $?echo
 set -r runtimeBeg = `date "+%s"`
@@ -52,15 +52,22 @@ if ( $echoOn ) set echo
 
 set -r platform = ncrc5.intel-classic
 set -r target = repro-openmp
-set -r name = OM4_1deg_JRA55_DAperf_7day
-set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/stdout
-set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/stdout
-set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/state
-set -r workDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/work/$FRE_JOBID
-set -r ptmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/ptmp
-set -r archiveDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day
-set -r scriptName = /data/users/william.gregory.ext/DAMPEn/Monsoon/OM4/simulations/OM4_1deg_JRA55_DAperf_7day
+set -r name = OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
+set -r stdoutDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/stdout
+set -r stdoutTmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/stdout
+set -r stateDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/state
+set -r workDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/work/$FRE_JOBID
+set -r ptmpDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/ptmp
+set -r archiveDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
+set -r scriptName = /data/users/william.gregory.ext/DAMPEn/Monsoon/OM4/simulations/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
 set -r executable = /data/users/william.gregory.ext/DAMPEn/MOM6-examples/build/OM4_2Dsnow/OM4_2Dsnow
+
+# EAKF experiment settings (see EAKF_perfect_model_OM4_7day.py --help)
+set -r eakfLocrad = 0.06            # Gaspari-Cohn cutoff radius [rad]
+set -r eakfObsNoise = 5             # observation error standard deviation [cm]
+set -r eakfPeriod = year-round      # year-round | winter (no assimilation May-September)
+set -r eakfUpdate = joint           # joint (Ks, rho, h_ice, h_snow) | parameters (Ks, rho)
+
 set -r segmentsPerSimulation = 52
 set segmentsPerPPCall = 0
 set -r segmentsPerJob = 1
@@ -72,7 +79,7 @@ set -r baseDate = '2011 1 1 0 0 0'
 set -r mailMode = fail
 set -r mailList = william.gregory@ucl.ac.uk
 set -r includeDir = /data/users/william.gregory.ext/DAMPEn/MOM6-examples/ice_ocean_SIS2/OM_1deg/
-set -r ardiffTmpdir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day/ptmp
+set -r ardiffTmpdir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd/ptmp
 
 set -r flagRunTypeProduction
 set -r flagCheckSumOff
@@ -92,7 +99,7 @@ set -r flagOutputCheckOff
 set -r flagVerbosityOff
 set -r flagOutputFillGridOff
 
-set outputDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_DAperf_7day
+set outputDir = /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
 set gridSpec = /data/users/william.gregory.ext/DAMPEn/Input_Data/OM4/mosaic.tar
 set initCond = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup/restart/20110101.tar
 set fyear = `echo $baseDate | awk '{print $1}'`
@@ -341,18 +348,18 @@ set latestRestart = `find $archiveDir/restart -maxdepth 1 -type f -name '*.tar' 
 if ( "$latestRestart" != '' ) then
    set restartDate = `basename $latestRestart .tar`
    set restartYear = `echo $restartDate | cut -c1-4`
-   # Segments are days here: count days from baseDate to the restart date
+   # Segments are 7 days here: count weeks from baseDate to the restart date
    set baseYMD = `echo $baseDate | awk '{printf "%04d%02d%02d", $1, $2, $3}'`
    set tRestart = `date -u -d $restartDate +%s`
    set tBase = `date -u -d $baseYMD +%s`
-   @ currentSeg = ( $tRestart - $tBase ) / 86400 + 1
+   @ currentSeg = ( $tRestart - $tBase ) / 604800 + 1
    unset baseYMD tRestart tBase
    set fyear = $restartYear
    echo "Resuming from $latestRestart at segment $currentSeg"
 endif
 
-# Under Cylc each cycle point is one model day: make sure the restart we are
-# continuing from is for that day (e.g. after a retry or a manual re-trigger).
+# Under Cylc each cycle point is one model week: make sure the restart we are
+# continuing from is for that week's start date (e.g. after a retry or a manual re-trigger).
 if ( $?CYLC_TASK_CYCLE_POINT ) then
    set cylcDate = `echo $CYLC_TASK_CYCLE_POINT | cut -c1-8`
    if ( "$latestRestart" != '' ) then
@@ -605,7 +612,7 @@ else
 endif
 
 cat >> diag_table <<EOF
-OM4_1deg_JRA55_DAperf_7day
+OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p06_yrnd
 2011 1 1 0 0 0
      "grid_spec",            -1,  "months",  1, "days", "time"
 "ice_weekly",             7, "days",  1, "days", "time"
@@ -1221,12 +1228,12 @@ cd $workDir
    if ( $enddate == 'no_time_stamp' ) set enddate = tmp`date '+%j%H%M%S'`
    set fyear = `echo $enddate | timeStamp -y`
 
-   # Under Cylc, the model must have run exactly from the cycle date to the next day.
+   # Under Cylc, the model must have run exactly from the cycle date to 7 days later.
    # Stop (before the EAKF and any archiving) if it didn't, e.g. it started from the
    # wrong date or never finished, so nothing gets overwritten and Cylc records a failure.
    if ( $?CYLC_TASK_CYCLE_POINT ) then
       set cylcDate = `echo $CYLC_TASK_CYCLE_POINT | cut -c1-8`
-      set expectEnd = `date -u -d "$cylcDate +1 day" +%Y%m%d`
+      set expectEnd = `date -u -d "$cylcDate +7 days" +%Y%m%d`
       if ( "$begindate" != "$cylcDate" || "$enddate" != "$expectEnd" ) then
          echo "*ERROR*: model ran $begindate -> $enddate, expected $cylcDate -> $expectEnd"
          exit 1
@@ -1240,14 +1247,14 @@ cd $workDir
          if (! -e coupler.res) then                                                                                     
              echo model still running                                                                                   
          else                                                                                                           
-             cp /data/users/william.gregory.ext/DAMPEn/EAKF/EAKF_perfect_model_OM4.py .                                     
+             cp /data/users/william.gregory.ext/DAMPEn/EAKF/EAKF_perfect_model_OM4_7day.py .                                     
              # The PBS job script runs on the first compute node, so run the (serial) EAKF directly.
-             /home/users/william.gregory.ext/.conda/envs/dampen/bin/python EAKF_perfect_model_OM4.py >& EAKF_log.out
+             /home/users/william.gregory.ext/.conda/envs/dampen/bin/python EAKF_perfect_model_OM4_7day.py --locrad $eakfLocrad --obs_noise $eakfObsNoise --period $eakfPeriod --update $eakfUpdate >& EAKF_log.out
              set eakfStatus = $status
              mkdir -p $outputDir/EAKF_logs
              cp -f EAKF_log.out $outputDir/EAKF_logs/$enddate.log
              if ( $eakfStatus != 0 ) exit 12
-             wait                                                                                                       
+             wait                                                                                                      
          endif  
          ncrcat icebergs.res.nc.* icebergs.res.nc
          if(-e icebergs.res.nc) rm -f icebergs.res.nc.*
@@ -1502,17 +1509,19 @@ cd $workDir
       tar -cf $outputDir/restart/$restartBackup -C $restartWorkDir .
       set restartTarStatus = $status
 
-      # Disk space: keep only the 1 Jan 00:00 restarts.  Once this cycle's restart has been
-      # archived successfully, delete the archive this job started from, unless it is a
-      # 1 Jan restart.  (Not done on model failure, when outputDir points at the _crash dir.)
+      # Disk space: keep only the first restart of each calendar year (weekly segments
+      # rarely land on 1 Jan).  Once this cycle's restart has been archived successfully,
+      # delete the archive this job started from, unless it is the earliest archive in its
+      # year.  (Not done on model failure, when outputDir points at the _crash dir.)
       if ( $restartTarStatus == 0 && ! $?MPI_FAIL && "$latestRestart" != '' ) then
          if ( -f "$latestRestart" && "$latestRestart" != "$outputDir/restart/$restartBackup" ) then
-            set prevMMDD = `basename $latestRestart .tar | cut -c5-8`
-            if ( "$prevMMDD" != '0101' ) then
+            set prevYear = `basename $latestRestart .tar | cut -c1-4`
+            set firstOfYear = `find $outputDir/restart -maxdepth 1 -type f -name "${prevYear}????.tar" | sort | head -1`
+            if ( "$latestRestart" != "$firstOfYear" ) then
                rm -f "$latestRestart"
-               echo "<NOTE> : Deleted previous daily restart '$latestRestart'"
+               echo "<NOTE> : Deleted previous weekly restart '$latestRestart'"
             endif
-            unset prevMMDD
+            unset prevYear firstOfYear
          endif
       endif
       unset restartTarStatus

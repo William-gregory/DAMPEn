@@ -1,0 +1,38 @@
+#!Jinja2
+# Cylc 8 workflow for the OM4 perfect-model DA experiment (2011).
+#
+# Each cycle point is one model week: the run_da task runs the FRE run script once,
+# which integrates the 30-member ensemble for 7 days, runs the EAKF on the
+# ensemble restarts, and archives the analysis restart as restart/YYYYMMDD.tar.
+# Only the first restart of each calendar year is kept; other weekly restarts are
+# deleted once the next week's restart has been archived.
+# 52 weeks from 20110101 end on 20111231, so the last cycle point is 20111224.
+#
+# Run from the Cylc server (ssh monsooncylc, or lander1 -> cazccylc1):
+#   cylc vip ./OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p16_yrnd
+# To resume part-way through, start at the date of the latest restart:
+#   cylc vip ./OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p16_yrnd --start-cycle-point=20110319
+
+{% set SCRIPT = "/data/users/william.gregory.ext/DAMPEn/Monsoon/OM4/simulations/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p16_yrnd" %}
+
+[scheduler]
+    allow implicit tasks = False
+    cycle point format = CCYYMMDD
+
+[scheduling]
+    initial cycle point = 20110101
+    final cycle point = 20111224
+    [[graph]]
+        P7D = "run_da[-P7D] => run_da"
+
+[runtime]
+    [[run_da]]
+        platform = ex
+        script = csh -fx {{ SCRIPT }}                 # same as the script's own #!/bin/csh -fx
+        execution time limit = PT3H                  # 7 model days + the EAKF
+        execution retry delays = PT10M               # one retry
+        [[[directives]]]
+            -q = collab
+            -l select = 60:ncpus=128:mpiprocs=126:ompthreads=1
+            -M = william.gregory@ucl.ac.uk
+            -m = a

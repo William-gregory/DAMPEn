@@ -1,5 +1,7 @@
 import os
+import sys
 import glob
+import argparse
 import numpy as np
 import xarray as xr
 import netCDF4
@@ -83,30 +85,79 @@ def H(ds):
     ds['F_radar'] = (ds['F_ice'] - h_s * (c_cs - 1)).where(ice)
     return ds
 
+### OPTIONS ###
+def noise_arg(text):
+    """One standard deviation [cm], or 12 comma-separated values (Jan..Dec)."""
+    try:
+        vals = [float(v) for v in text.split(',')]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number or comma-separated list: {text!r}")
+    if len(vals) not in (1, 12) or min(vals) <= 0:
+        raise argparse.ArgumentTypeError(f"give 1 or 12 positive values (cm), got {len(vals)}: {text!r}")
+    return vals
+
+def noise_var(vals, dates):
+    """Error variance [m2] for the weekly-mean observation: the monthly variances averaged over
+    the days in the window, so a week spanning two months gets a weighted mix."""
+    if len(vals) == 1:
+        return (vals[0] / 100.0)**2
+    return float(np.mean([(vals[dt.month - 1] / 100.0)**2 for dt in dates]))
+
+parser = argparse.ArgumentParser(description='Weekly perfect-model EAKF for OM4/SIS2 snow parameters')
+parser.add_argument('--locrad', type=float, default=0.06,
+                    help='Gaspari-Cohn cutoff radius in radians (half-width = locrad/2)')
+parser.add_argument('--obs_noise', type=noise_arg, default=[5.0],
+                    help='observation error standard deviation assumed by the filter (R) in cm: '
+                         'one value, or 12 comma-separated monthly values (Jan..Dec)')
+parser.add_argument('--true_noise', type=noise_arg, default=[5.0],
+                    help='standard deviation of the synthetic noise added to the truth in cm: '
+                         'one value, or 12 comma-separated monthly values (Jan..Dec)')
+parser.add_argument('--period', choices=['year-round', 'winter'], default='year-round',
+                    help="'winter': no assimilation when the analysis date is in May-September")
+parser.add_argument('--update', choices=['joint', 'parameters'], default='joint',
+                    help="'joint': Ks, rho, h_ice, h_snow; 'parameters': Ks and rho only")
+args = parser.parse_args()
+
 print("Starting DA!",datetime.now())
+print("Options: locrad=%g rad, obs_noise=%s cm, true_noise=%s cm, period=%s, update=%s"
+      % (args.locrad, ','.join('%g' % v for v in args.obs_noise), ','.join('%g' % v for v in args.true_noise),
+         args.period, args.update))
+
+### CURRENT MODEL TIME ###
+y,m,d = np.genfromtxt('coupler.res',skip_header=1)[1,:3].astype(np.int32)
+if args.period == 'winter' and 5 <= m <= 9:
+    print("Analysis date %04d-%02d-%02d is outside the winter period (May-September), exiting..."
+          % (y, m, d), datetime.now())
+    sys.exit(0)
+dates = [datetime(y,m,d)+timedelta(days=x) for x in range(-7,0)]
+years = sorted({dt.year for dt in dates})
+obs_files = [f'/data/users/william.gregory.ext/Larm_CS2/uit_cryosat2_L2_OM4grid_{yr}.nc' for yr in years]
+
 ### FILES ###
 grid = xr.open_dataset('/data/users/william.gregory.ext/OM4_1deg_JRA55_spinup/history/ice.static.nc') #model grid
 lon = grid.GEOLON.to_numpy()
 lat = grid.GEOLAT.to_numpy()
 ice_restarts = sorted(glob.glob('ice_model.res.ens_*'))
 ice_history = sorted(glob.glob('../*ice_weekly.ens_*.nc'))
+assert len(ice_history) == len(ice_restarts) == 30, (ice_history, ice_restarts)
 hist = xr.open_mfdataset(ice_history, concat_dim='ens', combine='nested',
                        decode_times=False).isel(time=0)
-rst = xr.open_mfdataset(ice_restarts, concat_dim='ens', combine='nested',
-                       decode_times=False).isel(Time=0)
+rst_ds = xr.open_mfdataset(ice_restarts, concat_dim='ens', combine='nested',
+                       decode_times=False)
+rst = rst_ds.isel(Time=0)[['Ks_snow', 'rho_snow', 'h_ice', 'h_snow', 'part_size']].load()
+rst_ds.close()                                        # restarts are rewritten below
 hist['rho_snow'] = (hist['siconc'].dims, rst['rho_snow'].data)
 prior = H(hist)
 nmembers, xT, yT = prior.ens.shape[0], prior.xT.shape[0], prior.yT.shape[0]
 
-### CURRENT MODEL TIME ###
-y,m,d = np.genfromtxt('coupler.res',skip_header=1)[1,:3].astype(np.int32)
-dates = [datetime(y,m,d)+timedelta(days=x) for x in range(-7,0)]
-years = sorted({dt.year for dt in dates})
-obs_files = [f'/data/users/william.gregory.ext/Larm_CS2/uit_cryosat2_L2_OM4grid_{yr}.nc' for yr in years]
-
+# ice and snow mass per unit ice area at the end of the window (restart time)
+ps     = rst['part_size'].isel(cat0=slice(1, None)).rename({'cat0': 'cat'}).assign_coords(cat=rst['cat'])   # pair by position: cat0 is 1..6, cat is 1..5
+conc   = ps.sum('cat')
+m_ice  = ((rst['h_ice']  * ps).sum('cat') / conc).where(conc > 0)
+m_snow = ((rst['h_snow'] * ps).sum('cat') / conc).where(conc > 0)
 
 ### PARAMETERS ###
-localization_radius = 0.06 #radians
+localization_radius = args.locrad #radians
 assim_var = 'radar_freeboard'
 
 loc_fp = '/data/users/william.gregory.ext/EAKF_misc/gridinfo_OM4grid_locrad'+str(localization_radius)+'.pkl'
@@ -121,10 +172,13 @@ truth = prior['F_radar'].isel(ens=0).to_numpy()
 obs_data[sample_locs] = truth[sample_locs]
 obs_data = obs_data.ravel()
 if not np.all(np.isnan(obs_data)):
-    obs_var = 0.0025
+    obs_var  = noise_var(args.obs_noise, dates)       # R used by the filter [m2]
+    true_var = noise_var(args.true_noise, dates)      # variance of the synthetic noise [m2]
+    print("This window: R = (%.2f cm)^2, synthetic noise = (%.2f cm)^2"
+          % (100 * np.sqrt(obs_var), 100 * np.sqrt(true_var)))
 
     obs_data = obs_data + \
-            np.random.normal(0, np.sqrt(obs_var), obs_data.shape) #add noise to truth to simulate observations
+            np.random.normal(0, np.sqrt(true_var), obs_data.shape) #add noise to truth to simulate observations
     prior = prior.isel(ens=slice(1,None)) #first member is our truth
 
     if os.path.exists(loc_fp):
@@ -143,7 +197,20 @@ if not np.all(np.isnan(obs_data)):
     prior_lnKs = np.log(rst['Ks_snow'].isel(ens=slice(1,None)).to_numpy().reshape(N,xT*yT))
     prior_lnrho = np.log(rst['rho_snow'].isel(ens=slice(1,None)).to_numpy().reshape(N,xT*yT))
     sd_prior = [x.std(axis=0, ddof=1) for x in (prior_lnKs, prior_lnrho)]
-    state = [prior_lnKs, prior_lnrho, prior_obs]          # obs-equivalent updated too
+
+    # ice/snow mass state (log space, so rescaling keeps them positive); NaN where a member has no ice,
+    # which leaves that column NaN through the update and the cell is then not rescaled
+    mi_floor, ms_floor = 10.0, 1.0                    # kg m-2 per ice area (~1 cm ice, ~3 mm snow)
+    prior_mi = m_ice.isel(ens=slice(1,None)).to_numpy().reshape(N,xT*yT)
+    prior_ms = m_snow.isel(ens=slice(1,None)).to_numpy().reshape(N,xT*yT)
+    lnmi_b = np.log(np.maximum(prior_mi, mi_floor))
+    lnms_b = np.log(np.maximum(prior_ms, ms_floor))
+    lnmi, lnms = lnmi_b.copy(), lnms_b.copy()
+
+    if args.update == 'joint':
+        state = [prior_lnKs, prior_lnrho, lnmi, lnms, prior_obs]   # obs-equivalent updated too
+    else:
+        state = [prior_lnKs, prior_lnrho, prior_obs]
     for m in range(len(obs_data)):
         trim = get(m, 'trim')
         if trim is None or not np.isfinite(obs_data[m]):
@@ -170,7 +237,7 @@ if not np.all(np.isnan(obs_data)):
             cov = W * ((X - X.mean(axis=0)).T @ ha) / (N - 1)
             k[:, halo] = X + (cov / hvar)[None, :] * obs_inc[:, None]
 
-    #Inflate the ensemble
+    #Inflate the ensemble (parameters only; the model regenerates mass spread)
     alpha = 0.7
     prior_lnKs  = spread_floor(rtps(prior_lnKs,  sd_prior[0], alpha), 0.5 * 0.30)   # half the initial sigma_log(Ks)
     prior_lnrho = spread_floor(rtps(prior_lnrho, sd_prior[1], alpha), 0.5 * 0.12)   # half the initial sigma_log(rho)
@@ -181,11 +248,36 @@ if not np.all(np.isnan(obs_data)):
 
     post_Ks  = np.exp(lnKs)
     post_rho = np.exp(lnrho)
+
+    joint = args.update == 'joint'
+
+    # multiplicative mass factors, applied to every category of a cell (enthalpy and salinity are
+    # per kg, so temperatures are unchanged; part_size is left alone). No change where a member has
+    # no ice, or less mass than the floor; capped at a factor of 2 per cycle to avoid shocks.
+    if joint:
+        with np.errstate(invalid='ignore', over='ignore'):
+            fac_i = np.exp(lnmi - lnmi_b)
+            fac_s = np.exp(lnms - lnms_b)
+            fac_i = np.where(np.isfinite(fac_i) & (prior_mi > mi_floor), np.clip(fac_i, 0.5, 2.0), 1.0)
+            fac_s = np.where(np.isfinite(fac_s) & (prior_ms > ms_floor), np.clip(fac_s, 0.5, 2.0), 1.0)
+        for name, fac in (('ice', fac_i), ('snow', fac_s)):
+            lf = np.abs(np.log(fac))
+            upd = lf > 0
+            if upd.any():
+                print("%s factors: n=%d, mean|ln f|=%.4f, p99=%.4f, max=%.4f, at cap=%.2f%%" %
+                      (name, upd.sum(), lf[upd].mean(), np.percentile(lf[upd], 99), lf[upd].max(),
+                       100 * np.mean(lf[upd] >= np.log(2.0) - 1e-6)))
+
     for member,file in enumerate(ice_restarts[1:]):
         with netCDF4.Dataset(file, 'r+') as nc:
             for name, field in (('rho_snow', post_rho), ('Ks_snow', post_Ks)):
                 var = nc.variables[name]
                 var[...] = field[member].reshape(var.shape)
+                if 'checksum' in var.ncattrs():
+                    var.delncattr('checksum')
+            for name, fac in ((('h_ice', fac_i), ('h_snow', fac_s)) if joint else ()):
+                var = nc.variables[name]              # (Time, cat, lath, lonh)
+                var[...] = var[...] * fac[member].reshape(yT, xT)[None, None, :, :]
                 if 'checksum' in var.ncattrs():
                     var.delncattr('checksum')
     print("Finished DA!",datetime.now())
