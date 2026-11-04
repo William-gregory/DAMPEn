@@ -29,10 +29,10 @@
     [[run_da]]
         platform = ex
         script = csh -fx {{ SCRIPT }}                 # same as the script's own #!/bin/csh -fx
-        execution time limit = PT3H                  # 7 model days + the EAKF
+        execution time limit = PT30M                  # 7 model days + the EAKF
         execution retry delays = PT10M               # one retry
         [[[directives]]]
             -q = collab
-            -l select = 60:ncpus=128:mpiprocs=126:ompthreads=1
+            -l select = 30:ncpus=128:mpiprocs=126:ompthreads=1
             -M = william.gregory@ucl.ac.uk
             -m = a

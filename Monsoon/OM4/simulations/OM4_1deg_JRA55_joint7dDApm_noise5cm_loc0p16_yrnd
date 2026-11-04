@@ -6,8 +6,8 @@
 #PBS -m a
 #PBS -q collab
 ##PBS -P jodap
-#PBS -l select=60:ncpus=128:mpiprocs=126:ompthreads=1
-#PBS -l walltime=01:00:00
+#PBS -l select=30:ncpus=128:mpiprocs=126:ompthreads=1
+#PBS -l walltime=00:30:00
 
 mkdir -p /data/users/william.gregory.ext/OM4_1deg_JRA55_joint7dDApm_noise5cm_loc0p16_yrnd/stdout
 
@@ -105,7 +105,7 @@ set initCond = /data/users/william.gregory.ext/OM4_1deg_JRA55_ens_spinup/restart
 set fyear = `echo $baseDate | awk '{print $1}'`
 
   set -r ens_members = 30
-  @ npes = 252 * $ens_members      # 7560 for 30 members
+  @ npes = 126 * $ens_members      # 7560 for 30 members
   set -r npes = $npes
   set -r atm_ranks = 
   set -r tot_atm_ranks = 0
@@ -117,10 +117,10 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r scheduler_atm_threads =
   set -r atm_nxblocks = 1
   set -r atm_nyblocks = 1
-  set -r ocn_ranks = 252
+  set -r ocn_ranks = 126
   set -r tot_ocn_ranks = $npes #ocn_ranks x number ensemble members
   set -r ocn_threads = 1
-  set -r ocn_layout = 18,14 #18x14 must be integer multiple of ocn_ranks
+  set -r ocn_layout = 14,9 #14x9 must be integer multiple of ocn_ranks
   set -r ocn_io_layout = 1,1
   set -r ocn_mask_table = MOM_mask_table
   set -r ocn_hyperthread = .false.
@@ -136,7 +136,7 @@ set fyear = `echo $baseDate | awk '{print $1}'`
   set -r ice_ranks = 
   set -r tot_ice_ranks = 
   set -r ice_threads = 
-  set -r ice_layout = 18,14
+  set -r ice_layout = 14,9
   set -r ice_io_layout = 1,1
   set -r ice_mask_table = 
   set -r ice_hyperthread = .false.

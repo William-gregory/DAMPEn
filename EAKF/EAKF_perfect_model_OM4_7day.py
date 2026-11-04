@@ -24,8 +24,8 @@ def spread_floor(x, sd_min):
     fac  = np.where((sd > 0) & (sd < sd_min), sd_min / sd, 1.0)
     return mean + xp * fac
 
-def get(m, name):
-    return grid_info.get(f'cell{m}_{name}')
+def get(gi, m, name):
+    return gi.get(f'cell{m}_{name}')
 
 def preprocess(lon_mod,lat_mod,lon_obs,lat_obs,localization_radius=0.06,save='./grid_locs.pkl'):
     """
@@ -105,7 +105,13 @@ def noise_var(vals, dates):
 
 parser = argparse.ArgumentParser(description='Weekly perfect-model EAKF for OM4/SIS2 snow parameters')
 parser.add_argument('--locrad', type=float, default=0.06,
-                    help='Gaspari-Cohn cutoff radius in radians (half-width = locrad/2)')
+                    help='Gaspari-Cohn cutoff radius in radians (half-width = locrad/2), used for any '
+                         'variable group without its own radius below')
+parser.add_argument('--locrad_params', type=float, default=None,
+                    help='cutoff radius [rad] for Ks and rho (default: --locrad)')
+parser.add_argument('--locrad_state', type=float, default=None,
+                    help='cutoff radius [rad] for h_ice, h_snow and the freeboard obs-equivalents '
+                         'in joint mode (default: --locrad)')
 parser.add_argument('--obs_noise', type=noise_arg, default=[5.0],
                     help='observation error standard deviation assumed by the filter (R) in cm: '
                          'one value, or 12 comma-separated monthly values (Jan..Dec)')
@@ -117,10 +123,12 @@ parser.add_argument('--period', choices=['year-round', 'winter'], default='year-
 parser.add_argument('--update', choices=['joint', 'parameters'], default='joint',
                     help="'joint': Ks, rho, h_ice, h_snow; 'parameters': Ks and rho only")
 args = parser.parse_args()
+locrad_params = args.locrad if args.locrad_params is None else args.locrad_params
+locrad_state  = args.locrad if args.locrad_state  is None else args.locrad_state
 
 print("Starting DA!",datetime.now())
-print("Options: locrad=%g rad, obs_noise=%s cm, true_noise=%s cm, period=%s, update=%s"
-      % (args.locrad, ','.join('%g' % v for v in args.obs_noise), ','.join('%g' % v for v in args.true_noise),
+print("Options: locrad_params=%g rad, locrad_state=%g rad, obs_noise=%s cm, true_noise=%s cm, period=%s, update=%s"
+      % (locrad_params, locrad_state, ','.join('%g' % v for v in args.obs_noise), ','.join('%g' % v for v in args.true_noise),
          args.period, args.update))
 
 ### CURRENT MODEL TIME ###
@@ -157,12 +165,11 @@ m_ice  = ((rst['h_ice']  * ps).sum('cat') / conc).where(conc > 0)
 m_snow = ((rst['h_snow'] * ps).sum('cat') / conc).where(conc > 0)
 
 ### PARAMETERS ###
-localization_radius = args.locrad #radians
 assim_var = 'radar_freeboard'
 
-loc_fp = '/data/users/william.gregory.ext/EAKF_misc/gridinfo_OM4grid_locrad'+str(localization_radius)+'.pkl'
-if not os.path.exists('/data/users/william.gregory.ext/EAKF_misc'):
-    os.makedirs('/data/users/william.gregory.ext/EAKF_misc')
+loc_dir = '/data/users/william.gregory.ext/EAKF_misc'
+if not os.path.exists(loc_dir):
+    os.makedirs(loc_dir)
 obs = xr.open_mfdataset(obs_files, concat_dim='time', combine='nested').reindex(time=dates).mean('time')
 obs_lon = ((lon.copy() + 180) % 360) - 180
 obs_lat = lat.copy()
@@ -181,13 +188,15 @@ if not np.all(np.isnan(obs_data)):
             np.random.normal(0, np.sqrt(true_var), obs_data.shape) #add noise to truth to simulate observations
     prior = prior.isel(ens=slice(1,None)) #first member is our truth
 
-    if os.path.exists(loc_fp):
+    def load_grid_info(radius):
+        loc_fp = loc_dir+'/gridinfo_OM4grid_locrad'+str(radius)+'.pkl'
+        if not os.path.exists(loc_fp):
+            preprocess(lon,lat,obs_lon,obs_lat,radius,loc_fp)
         with open(loc_fp, 'rb') as f:
-            grid_info = pickle.load(f)
-    else:
-        preprocess(lon,lat,obs_lon,obs_lat,localization_radius,loc_fp)
-        with open(loc_fp, 'rb') as f:
-            grid_info = pickle.load(f)
+            return pickle.load(f)
+
+    gi_params = load_grid_info(locrad_params)
+    gi_state  = gi_params if locrad_state == locrad_params else load_grid_info(locrad_state)
 
     obs_lonr = obs_lon.ravel()
     obs_latr = obs_lat.ravel()
@@ -207,12 +216,16 @@ if not np.all(np.isnan(obs_data)):
     lnms_b = np.log(np.maximum(prior_ms, ms_floor))
     lnmi, lnms = lnmi_b.copy(), lnms_b.copy()
 
+    # variables grouped by localisation radius. The freeboard obs-equivalents are mostly set by the
+    # ice and snow mass, so in joint mode they follow the state radius; with parameters only, the
+    # parameter radius.
     if args.update == 'joint':
-        state = [prior_lnKs, prior_lnrho, lnmi, lnms, prior_obs]   # obs-equivalent updated too
+        groups = [(gi_params, [prior_lnKs, prior_lnrho]),
+                  (gi_state,  [lnmi, lnms, prior_obs])]
     else:
-        state = [prior_lnKs, prior_lnrho, prior_obs]
+        groups = [(gi_params, [prior_lnKs, prior_lnrho, prior_obs])]
     for m in range(len(obs_data)):
-        trim = get(m, 'trim')
+        trim = get(gi_params, m, 'trim')                # nearest model cell: the same in every pickle
         if trim is None or not np.isfinite(obs_data[m]):
             continue                                  # land, or no obs in this bin
 
@@ -228,14 +241,15 @@ if not np.all(np.isnan(obs_data)):
         new_mean  = var_ratio * (priorH.mean() + hvar * obs_data[m] / obs_var)
         obs_inc   = np.sqrt(var_ratio) * (priorH - priorH.mean()) + new_mean - priorH
 
-        # localised regression onto the state
-        halo = np.atleast_1d(get(m, 'halo'))
-        W    = np.atleast_1d(get(m, 'locMatrix'))
-        ha   = priorH - priorH.mean()
-        for k in state:
-            X   = k[:, halo]
-            cov = W * ((X - X.mean(axis=0)).T @ ha) / (N - 1)
-            k[:, halo] = X + (cov / hvar)[None, :] * obs_inc[:, None]
+        # localised regression onto the state, each group with its own radius
+        ha = priorH - priorH.mean()
+        for gi, variables in groups:
+            halo = np.atleast_1d(get(gi, m, 'halo'))
+            W    = np.atleast_1d(get(gi, m, 'locMatrix'))
+            for k in variables:
+                X   = k[:, halo]
+                cov = W * ((X - X.mean(axis=0)).T @ ha) / (N - 1)
+                k[:, halo] = X + (cov / hvar)[None, :] * obs_inc[:, None]
 
     #Inflate the ensemble (parameters only; the model regenerates mass spread)
     alpha = 0.7
