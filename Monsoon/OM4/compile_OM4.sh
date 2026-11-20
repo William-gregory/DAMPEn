@@ -1,7 +1,7 @@
 #!/bin/bash
 
 workdir=/data/users/william.gregory.ext/DAMPEn
-proj=OM4_2Dsnow
+proj=OM4_eqdsnow
 cd $workdir
 
 chmod 777 Scripts/OM4/fre_scripts/*
@@ -19,7 +19,7 @@ if [ ! -d "MOM6-examples" ]; then
 
   cd MOM6-examples/src
   rm -rf SIS2
-  git clone https://github.com/m2lines/SIS2.git SIS2
+  git clone https://github.com/William-gregory/SIS2.git SIS2
 
   cd $workdir/MOM6-examples
   mkdir build
